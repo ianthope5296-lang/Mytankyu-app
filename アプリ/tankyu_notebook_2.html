@@ -111,10 +111,6 @@
   }
 /* ==== 共通スタイル ここまで ==== */
   #app{ width:100%; max-width:560px; }
-
-  .brandbar{ display:flex; align-items:center; gap:10px; margin-bottom:14px; }
-  .brandbar .badge{ background:var(--forest); color:#fff; font-weight:800; font-size:var(--text-sm); padding:6px 12px; border-radius:var(--radius-pill); }
-  .brandbar .sub{ font-size:var(--text-xs); color:var(--ink-soft); font-weight:500; margin-left:auto; }
   .back-btn{ background:none; border:none; font-size:var(--text-sm); font-weight:800; color:var(--forest-deep); cursor:pointer; padding:6px 0 12px; display:flex; align-items:center; gap:4px; }
 
   .tabbar{ display:flex; background:var(--paper-deep); border-radius:var(--radius-md); padding:4px; margin-bottom:16px; gap:4px; }
@@ -152,20 +148,6 @@
   .cta.ghost{ background:var(--paper-deep); color:var(--ink); box-shadow:none; }
 
   .section-title{ font-size:var(--text-sm); font-weight:800; color:var(--ink-soft); margin:20px 0 10px; display:flex; align-items:center; gap:6px; }
-
-  .progress-wrap{ background:#fff; border:2px solid var(--line); border-radius:var(--radius-lg); padding:16px; margin-bottom:16px; }
-  .progress-top{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; }
-  .progress-top .pt-label{ font-size:var(--text-sm); font-weight:800; color:var(--ink-soft); }
-  .progress-top .pt-pct{ font-size:var(--text-xl); font-weight:900; color:var(--forest-deep); }
-  .progress-bar-bg{ height:10px; background:var(--paper-deep); border-radius:var(--radius-pill); overflow:hidden; }
-  .progress-bar-fg{ height:100%; background:linear-gradient(90deg,var(--forest),var(--sky)); border-radius:var(--radius-pill); transition:width .4s ease; }
-
-  .next-wrap{ background:var(--tint-warm); border:2px solid var(--sun); border-radius:var(--radius-lg); padding:14px 16px; margin-bottom:18px; }
-  .next-wrap .nw-title{ font-size:var(--text-sm); font-weight:800; color:var(--sun-ink); margin-bottom:4px; display:flex; align-items:center; gap:6px; }
-  .next-wrap .nw-sub{ font-size:var(--text-xs); color:var(--sun-ink); opacity:.8; font-weight:600; margin-bottom:10px; }
-  .next-item{ display:flex; align-items:center; gap:10px; padding:7px 0; }
-  .next-item .txt{ flex:1; font-size:var(--text-sm); font-weight:600; line-height:1.5; }
-  .next-item .phase-tag{ font-size:var(--text-xs); font-weight:800; color:var(--sky-ink); white-space:nowrap; }
   .chk{ width:22px; height:22px; border-radius:var(--radius-sm); border:2.5px solid var(--forest); flex-shrink:0; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:var(--text-sm); font-weight:900; color:#fff; background:#fff; }
   .chk.checked{ background:var(--forest); }
   .next-empty{ font-size:var(--text-sm); color:var(--ink-soft); font-weight:600; }
@@ -174,16 +156,12 @@
   .report-entry{ border-left:5px solid var(--sky); }
   .phase-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
   .phase-title{ font-size:var(--text-md); font-weight:800; color:var(--forest-deep); }
-  .phase-count{ font-size:var(--text-xs); font-weight:800; color:var(--sky-ink); background:var(--tint-blue); padding:3px 9px; border-radius:var(--radius-pill); }
-  .phase-hint{ font-size:var(--text-xs); color:var(--ink-soft); font-weight:600; margin-bottom:12px; }
 
   .task-row{ display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px dashed var(--line); }
   .task-row:first-of-type{ border-top:none; }
   .task-txt{ flex:1; font-size:var(--text-sm); font-weight:600; line-height:1.5; }
   .task-row.done .task-txt{ color:var(--ink-soft); }
-  .task-from{ font-size:var(--text-xs); font-weight:800; color:var(--ink); background:var(--sun); padding:2px 6px; border-radius:var(--radius-pill); white-space:nowrap; }
   .task-due{ font-size:var(--text-xs); font-weight:700; color:var(--coral-deep); background:#FBE4DC; padding:2px 7px; border-radius:var(--radius-pill); white-space:nowrap; }
-  .task-link{ background:var(--paper-deep); border:none; border-radius:var(--radius-sm); width:30px; height:30px; font-size:var(--text-sm); cursor:pointer; flex-shrink:0; }
   .task-del{ background:none; border:none; color:var(--ink-soft); font-size:var(--text-sm); cursor:pointer; flex-shrink:0; opacity:.6; }
 
   .add-task-row{ display:flex; gap:6px; margin-top:10px; }
@@ -290,25 +268,7 @@
   .wiz-updown button{ background:var(--paper-deep); border:none; border-radius:var(--radius-sm); width:22px; height:18px; font-size:var(--text-xs); cursor:pointer; }
   .wiz-updown button:disabled{ opacity:.3; cursor:default; }
   .wiz-item-controls{ display:flex; gap:8px; }
-  .wiz-select{ flex:1; border:2px solid var(--line); border-radius:var(--radius-md); padding:7px 8px; font-family:inherit; font-size:var(--text-xs); font-weight:600; min-width:0; }
   .wiz-item-controls input[type=date]{ border:2px solid var(--line); border-radius:var(--radius-md); padding:6px 8px; font-family:inherit; font-size:var(--text-xs); width:118px; }
-
-  .month-cal{ background:#fff; border:2px solid var(--line); border-radius:var(--radius-lg); padding:16px; margin-bottom:16px; }
-  .month-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
-  .month-nav-btn{ background:var(--paper-deep); border:none; border-radius:var(--radius-md); width:32px; height:32px; font-size:var(--text-md); font-weight:800; cursor:pointer; color:var(--forest-deep); }
-  .month-label{ font-size:var(--text-md); font-weight:800; color:var(--forest-deep); }
-  .month-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:3px; }
-  .month-grid-head{ margin-bottom:4px; }
-  .mc-wd{ text-align:center; font-size:var(--text-xs); font-weight:800; color:var(--ink-soft); padding-bottom:4px; }
-  .month-cell{ aspect-ratio:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; border-radius:var(--radius-md); cursor:pointer; font-size:var(--text-xs); font-weight:700; border:2px solid transparent; }
-  .month-cell.empty{ cursor:default; }
-  .month-cell:not(.empty):hover{ background:var(--paper-deep); }
-  .month-cell.today{ border-color:var(--coral); }
-  .month-cell.selected{ background:var(--forest); color:#fff; }
-  .ddot{ width:6px; height:6px; border-radius:50%; }
-  .ddot-pending{ background:var(--coral); }
-  .ddot-done{ background:var(--sky); }
-  .day-tasks-wrap{ border-top:1px dashed var(--line); margin-top:12px; padding-top:4px; }
 
   @media (max-width:380px){
     .cal-dot{ width:24px; height:24px; font-size:var(--text-xs); }
@@ -328,50 +288,10 @@
   .teacher-comment:last-child{ margin-bottom:0; }
   .teacher-comment .tc-time{ font-size:var(--text-xs); color:var(--ink-soft); font-weight:700; margin-bottom:4px; }
   .teacher-comment .tc-read{ background:none; border:none; color:var(--sky-ink); font-size:var(--text-xs); font-weight:800; cursor:pointer; margin-top:6px; padding:0; }
-
-  /* ---- けいかく: 🪜ステップチャート表示 ---- */
-  .sc-undo-bar{ display:flex; justify-content:center; margin-bottom:10px; }
-  .sc-undo-btn{ display:flex; align-items:center; gap:6px; border:2px solid var(--line); background:#fff; color:var(--ink-soft); font-family:inherit; font-weight:800; font-size:var(--text-xs); padding:8px 16px; border-radius:var(--radius-pill); cursor:pointer; }
-  .sc-undo-btn:not(:disabled){ border-color:var(--coral); color:var(--coral-deep); background:var(--tint-warm); }
-  .sc-undo-btn:disabled{ opacity:.4; cursor:not-allowed; }
-
-  .sc-caption{ text-align:center; font-size:var(--text-xs); font-weight:700; color:var(--sky-ink); margin-bottom:10px; line-height:1.5; }
-  .sc-goal{ background:var(--forest); color:#fff; border-radius:var(--radius-lg); padding:16px 18px; font-size:var(--text-md); font-weight:700; line-height:1.6; margin-bottom:8px; text-align:center; }
-  .sc-arrow{ text-align:center; font-size:var(--text-xs); font-weight:800; color:var(--sky-ink); margin-bottom:12px; }
-
-  .sc-lanes{ display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:8px; margin-bottom:6px; -webkit-overflow-scrolling:touch; }
-  .sc-lanes::-webkit-scrollbar{ height:6px; }
-  .sc-lanes::-webkit-scrollbar-thumb{ background:var(--line); border-radius:var(--radius-pill); }
   .sc-lane{ scroll-snap-align:start; flex:0 0 190px; background:#fff; border:2px solid var(--line); border-radius:var(--radius-lg); padding:12px 10px 10px; display:flex; flex-direction:column; }
-  /* キーボード装着など、実効幅が広いときは横スクロールをやめて折り返し表示にする */
-  body.wide-chart .sc-lanes{ flex-wrap:wrap; overflow-x:visible; scroll-snap-type:none; }
   body.wide-chart .sc-lane{ flex:1 1 220px; }
   body.wide-chart #app{ max-width:900px; }
-  .sc-lane-head{ display:flex; align-items:center; gap:6px; margin-bottom:10px; }
   .sc-badge{ width:24px; height:24px; border-radius:50%; background:var(--forest); color:#fff; font-size:var(--text-xs); font-weight:900; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
-  .sc-lane-title{ flex:1; font-size:var(--text-sm); font-weight:800; color:var(--forest-deep); line-height:1.3; cursor:pointer; word-break:break-all; }
-  .sc-lane-title input{ width:100%; border:2px solid var(--sky); border-radius:var(--radius-sm); padding:4px 6px; font-family:inherit; font-size:var(--text-xs); font-weight:700; }
-
-  .sc-step{ background:var(--tint-green); border-radius:var(--radius-md); padding:8px 9px; margin-bottom:4px; font-size:var(--text-xs); font-weight:700; line-height:1.5; }
-  .sc-step.done{ background:var(--forest); color:#fff; }
-  .sc-step.done .sc-step-icons button{ color:#fff; }
-  .sc-step-row{ display:flex; align-items:flex-start; gap:6px; cursor:pointer; }
-  .sc-step-more{ font-size:var(--text-sm); color:var(--ink-soft); opacity:.55; flex-shrink:0; padding:1px 2px; user-select:none; }
-  .sc-step.done .sc-step-more{ color:#fff; opacity:.8; }
-  .sc-step.expanded{ box-shadow:0 0 0 2px var(--sky) inset; }
-  .sc-chk{ width:19px; height:19px; border-radius:var(--radius-sm); border:2.5px solid var(--forest); flex-shrink:0; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:var(--text-xs); font-weight:900; color:#fff; background:#fff; margin-top:1px; }
-  .sc-chk.checked{ background:var(--forest); }
-  .sc-step.done .sc-chk{ background:#fff; border-color:#fff; color:var(--forest); }
-  .sc-step-txt{ flex:1; word-break:break-word; }
-  .sc-step-txt textarea{ width:100%; font-family:inherit; font-size:var(--text-xs); font-weight:700; border:2px solid var(--sky); border-radius:var(--radius-sm); padding:4px 6px; resize:vertical; }
-  .sc-step-icons{ display:flex; gap:8px; flex-shrink:0; align-items:center; }
-  .sc-step-icons button{ border:none; background:none; font-size:var(--text-xs); cursor:pointer; padding:2px; color:var(--ink-soft); }
-  .sc-step-arrow{ text-align:center; font-size:var(--text-xs); color:var(--ink-soft); opacity:.6; margin:1px 0; }
-
-  .sc-step-footer{ display:flex; justify-content:space-between; align-items:center; margin-top:6px; padding-top:6px; border-top:1px dashed rgba(43,33,24,.12); }
-  .sc-step.done .sc-step-footer{ border-top-color:rgba(255,255,255,.25); }
-  .sc-record-btn{ display:flex; align-items:center; gap:4px; border:none; background:var(--tint-blue); color:var(--sky-ink); font-family:inherit; font-weight:800; font-size:var(--text-xs); padding:5px 10px; border-radius:var(--radius-pill); cursor:pointer; }
-  .sc-step.done .sc-record-btn{ background:rgba(255,255,255,.9); }
 
   .sc-drag-handle{ cursor:grab; touch-action:none; padding:2px 6px; margin-right:-2px; color:var(--ink-soft); font-size:var(--text-sm); flex-shrink:0; user-select:none; -webkit-user-select:none; }
   .sc-drag-handle:active{ cursor:grabbing; }
@@ -380,9 +300,6 @@
   .sc-empty{ background:#fff; border:2px dashed var(--line); border-radius:var(--radius-lg); padding:22px 18px; text-align:center; margin-bottom:14px; }
   .sc-empty-emoji{ font-size:26px; margin-bottom:8px; }
   .sc-empty-txt{ font-size:var(--text-sm); color:var(--ink-soft); font-weight:600; line-height:1.6; }
-
-  .sc-archive{ margin-top:6px; }
-  .sc-archive-title{ font-size:var(--text-xs); font-weight:800; color:var(--ink-soft); margin:4px 0 8px; }
   .sc-archive-item{ background:#fff; border:2px solid var(--line); border-radius:var(--radius-md); margin-bottom:8px; overflow:hidden; }
   .sc-archive-head{ width:100%; text-align:left; border:none; background:none; padding:10px 12px; font-family:inherit; font-size:var(--text-xs); font-weight:800; color:var(--forest-deep); cursor:pointer; }
   .sc-archive-body{ padding:0 12px 12px; border-top:1px dashed var(--line); }
@@ -390,45 +307,6 @@
   .sc-archive-lane ul{ margin:4px 0 0; padding-left:18px; }
   .sc-archive-lane li{ margin-bottom:2px; }
   .sc-archive-final{ margin-top:10px; background:var(--tint-warm); border-radius:var(--radius-md); padding:8px 10px; font-size:var(--text-xs); font-weight:700; }
-
-  .sc-add-step{ margin-top:4px; border:2px dashed var(--line); background:none; border-radius:var(--radius-md); padding:7px; font-size:var(--text-xs); font-weight:800; color:var(--ink-soft); cursor:pointer; width:100%; }
-  .sc-add-step-input{ display:flex; gap:4px; margin-top:4px; }
-  .sc-add-step-input input{ flex:1; min-width:0; border:2px solid var(--sky); border-radius:var(--radius-sm); padding:6px 7px; font-family:inherit; font-size:var(--text-xs); }
-  .sc-add-step-input button{ border:none; background:var(--forest); color:#fff; border-radius:var(--radius-sm); width:28px; font-weight:900; cursor:pointer; }
-
-  .sc-converge{ text-align:center; font-size:var(--text-xs); font-weight:800; color:var(--sky-ink); margin:12px 0 8px; }
-  .sc-final-wrap .sc-step{ background:var(--sun); color:var(--ink); border-radius:var(--radius-lg); padding:13px 14px; margin-bottom:16px; }
-  .sc-final-wrap .sc-step-row{ align-items:center; }
-  .sc-final-wrap .sc-step-txt{ font-size:var(--text-sm); font-weight:800; }
-  .sc-final-wrap .sc-chk{ border-color:var(--ink); background:rgba(255,255,255,.6); }
-  .sc-final-wrap .sc-chk.checked{ background:var(--ink); border-color:var(--ink); }
-
-  .sc-loop-box{ background:var(--tint-blue); border:2px dashed var(--sky); border-radius:var(--radius-lg); padding:16px 18px; margin-bottom:16px; }
-  .sc-loop-title{ font-size:var(--text-sm); font-weight:800; color:var(--forest-deep); margin-bottom:6px; }
-  .sc-loop-text{ font-size:var(--text-xs); color:var(--ink-soft); font-weight:600; line-height:1.6; margin-bottom:10px; }
-  .sc-loop-text b{ color:var(--coral-deep); }
-  .sc-newq-input{ width:100%; border:2px solid var(--line); border-radius:var(--radius-md); padding:9px 10px; font-family:inherit; font-size:var(--text-sm); font-weight:600; resize:vertical; min-height:52px; margin-bottom:10px; }
-  .sc-newq-input:focus{ border-color:var(--sky); outline:none; }
-
-  .sc-others{ margin-bottom:10px; }
-
-  /* かんたん版: ★つぎに やること / 箱の下の ✏️✕ / その場の「ほんとうに けす?」 */
-  .next-card{ background:var(--tint-warm); border:2.5px solid var(--sun); border-radius:var(--radius-lg); padding:14px 16px; margin-bottom:18px; }
-  .next-card .nc-label{ font-size:var(--text-sm); font-weight:800; color:var(--sun-ink); margin-bottom:4px; }
-  .next-card .nc-what{ font-size:var(--text-lg); font-weight:900; line-height:1.5; margin-bottom:2px; word-break:break-word; }
-  .next-card .nc-where{ font-size:var(--text-xs); font-weight:700; color:var(--ink-soft); margin-bottom:10px; }
-  .next-card .cta{ margin-top:6px; }
-  .sc-step.is-next{ box-shadow:0 0 0 3px var(--sun) inset; }
-  .sc-next-tag{ font-size:var(--text-xs); font-weight:900; color:var(--sun-ink); margin-top:2px; }
-  .sc-tools{ display:flex; justify-content:flex-end; gap:6px; margin-top:6px; }
-  .sc-tool{ min-width:36px; height:32px; border:1.5px solid var(--line); background:#fff; border-radius:var(--radius-sm); font-size:var(--text-sm); cursor:pointer; color:var(--ink-soft); font-family:inherit; font-weight:800; padding:0 8px; }
-  .sc-tool.del{ color:var(--coral-deep); }
-  .sc-tool.ok{ color:var(--forest-deep); }
-  .sc-confirm{ margin-top:6px; background:#fff; color:var(--ink); border:2px solid var(--coral); border-radius:var(--radius-md); padding:6px 8px; font-size:var(--text-xs); font-weight:800; }
-  .sc-confirm-row{ display:flex; gap:6px; margin-top:6px; }
-  .sc-confirm-row button{ flex:1; min-height:34px; border-radius:var(--radius-sm); font-family:inherit; font-weight:900; font-size:var(--text-sm); cursor:pointer; }
-  .sc-confirm-row .yes{ border:none; background:var(--coral); color:#fff; }
-  .sc-confirm-row .no{ border:1.5px solid var(--line); background:var(--paper); color:var(--ink); }
   .more-attach-btn{ width:100%; background:none; border:2px dashed var(--line); border-radius:var(--radius-md); padding:10px; font-family:inherit; font-weight:800; font-size:var(--text-xs); color:var(--ink-soft); cursor:pointer; margin-bottom:14px; }
   .sc-toast{ position:fixed; bottom:22px; left:50%; transform:translate(-50%, 20px); background:var(--forest-deep); color:#fff; padding:10px 18px; border-radius:var(--radius-pill); font-size:var(--text-sm); font-weight:800; opacity:0; transition:opacity .25s, transform .25s; pointer-events:none; z-index:50; box-shadow:0 8px 18px rgba(0,0,0,.25); max-width:80vw; text-align:center; }
   .sc-toast.show{ opacity:1; transform:translate(-50%, 0); }
@@ -581,10 +459,10 @@
   #app{ max-width:720px; --app-max:720px; }
   /* まとまりの 見出しは 18px */
   .section-title{ font-size:var(--t-head); color:var(--ink); }
-  .phase-title, .month-label, .growth-label, .chart-title{ font-size:var(--t-head); }
+  .phase-title, .growth-label, .chart-title{ font-size:var(--t-head); }
   .growth-label{ color:var(--ink); }
   /* ふつうの 文は 太くしすぎない */
-  .task-txt, .entry-preview, .empty-state .txt, .teacher-comment, .gc-txt, .next-item .txt, .quote-block, .detail-block .txt, .phase-hint, .growth-note, .hint, .next-empty{ font-weight:500; }
+  .task-txt, .entry-preview, .empty-state .txt, .teacher-comment, .gc-txt, .quote-block, .detail-block .txt, .growth-note, .hint, .next-empty{ font-weight:500; }
   .theme-card .ttext{ font-weight:700; }
   /* 長い トピック名は 2行まで(ぜんぶは シートで 読める) */
   .pl-lane-title{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
@@ -811,16 +689,10 @@ let editingAttachId = null; // つづきから かいている ばあい、そ�
 
 // --- けいかくタスクとの ひもづけ・カレンダー表示 ---
 let linked = null; // {type:'task', phaseId, taskId, text}
-let planViewMode = 'diagram'; // かんたん版: ステップチャートだけを 表示する(list/calendar の 描画関数は のこしてある)
-let calOffset = 0; // 0 = 今月
-let calSelectedDate = todayISO();
 
 // --- 🪜ステップチャート(diagramPlanHTML)の 画面の一時状態(保存しない) ---
-let expandedStepId = null; // (かんたん版では 使わない)
-let confirmDeleteStepId = null; // 「ほんとうに けす?」を 出している タスクid
 let nextStepId = null; // 「★つぎに やること」に なっている タスクid
 let editingTopic = null; // 名前を編集中の トピック名(旧名)
-let editingStepId = null; // 本文を編集中の タスクid
 let addingStepForTopic = null; // ステップ追加の入力欄を出しているトピック名
 let historyOpenIdx = null; // 開いている過去のステップチャート(planHistory)のインデックス
 let dragCtx = null; // レーンの ドラッグ並び替え状態
@@ -941,73 +813,8 @@ function calendarHTML(){
 }
 function escapeAttr(s){ return (s||'').replace(/'/g,"&#39;"); }
 function esc(s){ return (s||'').replace(/</g,'&lt;'); }
-function phaseTitleShort(id){ const p=PHASES_META.find(x=>x.id===id); return p ? p.title.replace(/^\S+\s/,'') : ''; }
 
-function setPlanViewMode(v){ planViewMode=v; render(); }
 
-function getCalMonth(offset){
-  const d = new Date();
-  d.setDate(1);
-  d.setMonth(d.getMonth()+offset);
-  return { year:d.getFullYear(), month:d.getMonth() };
-}
-function monthLabel(offset){ const {year,month}=getCalMonth(offset); return year+'年 '+(month+1)+'月'; }
-function buildMonthGrid(offset){
-  const {year,month} = getCalMonth(offset);
-  const firstWd = new Date(year,month,1).getDay();
-  const numDays = new Date(year,month+1,0).getDate();
-  let cells = [];
-  for(let i=0;i<firstWd;i++) cells.push(null);
-  for(let d=1; d<=numDays; d++) cells.push(new Date(year,month,d));
-  return cells;
-}
-function tasksOnDate(iso){
-  let out = [];
-  PHASES_META.forEach(p=>{ plan[p.id].tasks.forEach(t=>{ if(t.due===iso) out.push({phaseId:p.id, task:t}); }); });
-  return out;
-}
-function changeMonth(delta){ calOffset += delta; render(); }
-function selectCalDate(iso){ calSelectedDate = iso; render(); }
-function calendarPlanHTML(){
-  const cells = buildMonthGrid(calOffset);
-  const weekHead = WD.map(w=>`<div class="mc-wd">${w}</div>`).join('');
-  const dayCells = cells.map(d=>{
-    if(!d) return `<div class="month-cell empty"></div>`;
-    const iso = isoOf(d);
-    const tasks = tasksOnDate(iso);
-    const isToday = iso===todayISO();
-    const isSel = iso===calSelectedDate;
-    let dot = '';
-    if(tasks.length){
-      const allDone = tasks.every(x=>x.task.done);
-      dot = `<div class="ddot ${allDone?'ddot-done':'ddot-pending'}"></div>`;
-    }
-    return `<div class="month-cell ${isToday?'today':''} ${isSel?'selected':''}" onclick="selectCalDate('${iso}')">
-      <div>${d.getDate()}</div>${dot}
-    </div>`;
-  }).join('');
-  const dayTasks = tasksOnDate(calSelectedDate);
-  const dayTasksHtml = dayTasks.length ? dayTasks.map(({phaseId,task})=>`
-    <div class="next-item">
-      <div class="chk ${task.done?'checked':''}" onclick="toggleTask('${phaseId}','${task.id}')">${task.done?'✓':''}</div>
-      <div class="txt">${esc(task.text)}</div>
-      <div class="phase-tag">${phaseTitleShort(phaseId)}</div>
-    </div>`).join('') : `<div class="next-empty">この日の よていは ないよ。</div>`;
-
-  return `<div class="month-cal">
-    <div class="month-head">
-      <button class="month-nav-btn" onclick="changeMonth(-1)">‹</button>
-      <div class="month-label">${monthLabel(calOffset)}</div>
-      <button class="month-nav-btn" onclick="changeMonth(1)">›</button>
-    </div>
-    <div class="month-grid month-grid-head">${weekHead}</div>
-    <div class="month-grid">${dayCells}</div>
-    <div class="day-tasks-wrap">
-      <div class="section-title" style="margin-top:0">${formatRelative(calSelectedDate)}の よてい</div>
-      ${dayTasksHtml}
-    </div>
-  </div>`;
-}
 
 // --- 🪜ステップチャート(けいかくの ステップチャート表示) ---
 // タスクを トピック(t.topic)ごとに まとめる。isFinalSummaryの タスクは べつ扱い、
@@ -1059,23 +866,6 @@ function groupTasksByTopic(sourcePlan){
   return { topics, finalTask, others };
 }
 
-function toggleStepExpand(taskId){
-  if(expandedStepId === taskId){ expandedStepId = null; if(editingStepId===taskId) editingStepId=null; }
-  else { expandedStepId = taskId; }
-  render();
-}
-function startEditStep(taskId){
-  editingStepId = taskId; confirmDeleteStepId = null; render();
-  const el = document.getElementById('step-edit-'+taskId);
-  if(el){ el.focus(); }
-}
-async function confirmEditStep(phaseId, taskId){
-  const el = document.getElementById('step-edit-'+taskId);
-  const val = el ? el.value : '';
-  editingStepId = null;
-  await editStepText(phaseId, taskId, val);
-  render();
-}
 async function editStepText(phaseId, taskId, newText){
   const t = plan[phaseId] && plan[phaseId].tasks.find(x=>x.id===taskId);
   if(!t || !newText.trim() || newText.trim()===t.text) return;
@@ -1084,7 +874,6 @@ async function editStepText(phaseId, taskId, newText){
   await saveData();
 }
 async function diagramDeleteStep(phaseId, taskId){
-  confirmDeleteStepId = null;
   pushUndo('ステップを けしたこと');
   await deleteTask(phaseId, taskId); // 既存関数(リストビューと共通)。リストビュー側の削除ボタンの挙動は変えない
 }
@@ -1227,7 +1016,7 @@ async function undoLastChange(){
   plan = JSON.parse(entry.planSnap);
   theme = entry.themeSnap;
   planHistory = JSON.parse(entry.historySnap);
-  editingTopic = null; editingStepId = null; addingStepForTopic = null;
+  editingTopic = null; addingStepForTopic = null;
   await saveData();
   render();
   showToast(`「${entry.label}」を もとに もどしたよ`);
@@ -1264,8 +1053,6 @@ function findNextStep(){
   if(finalTask && !finalTask.task.done) return { ...finalTask, where:'さいごの まとめ' };
   return null;
 }
-function askDeleteStep(taskId){ confirmDeleteStepId = taskId; editingStepId = null; render(); }
-function cancelDeleteStep(){ confirmDeleteStepId = null; render(); }
 
 /* ---- ステップの 文を みじかく 見せる(レーンの 見出しと おなじ トピック名を くりかえさない) ----
    もとの 文(task.text)は そのまま のこし、表示だけ みじかく する。シートでは もとの 文も 見せる。 */
@@ -1619,7 +1406,6 @@ function wizardMove(id, dir){
   [wizardItems[idx], wizardItems[newIdx]] = [wizardItems[newIdx], wizardItems[idx]];
   render();
 }
-function wizardUpdatePhase(id, phaseId){ const it = wizardItems.find(x=>x.id===id); if(it) it.phaseId = phaseId; }
 function wizardUpdateDue(id, due){ const it = wizardItems.find(x=>x.id===id); if(it) it.due = due || null; }
 async function wizardFinish(){
   // それぞれの トピックは、5つの ステップの タスクを 作る
@@ -2391,10 +2177,6 @@ function removeAttachmentById(attId){
   render();
   restoreFormText(v);
 }
-function updateAttachSource(attId, val){
-  const a = tempAttachments.find(x=>x.id===attId);
-  if(a) a.source = val;
-}
 
 /* ------------------------------------------------------------
    16. 添付: 図をかく (お絵かき・せんの りれきベース)
@@ -2975,15 +2757,6 @@ async function toggleTask(phaseId, taskId){
 }
 async function deleteTask(phaseId, taskId){
   plan[phaseId].tasks = plan[phaseId].tasks.filter(x=>x.id!==taskId);
-  await saveData();
-  render();
-}
-async function addTask(phaseId){
-  const txtEl = document.getElementById('new-task-'+phaseId);
-  const dueEl = document.getElementById('new-due-'+phaseId);
-  const text = txtEl.value.trim();
-  if(!text) return;
-  plan[phaseId].tasks.push({ id:'t'+Date.now(), text, done:false, due: dueEl.value || null });
   await saveData();
   render();
 }
