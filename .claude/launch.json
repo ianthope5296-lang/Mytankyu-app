@@ -1,0 +1,18 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "static-site",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8000"],
+      "port": 8000
+    },
+    {
+      "name": "app-live",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-I", "-c", "import os,sys,runpy;os.chdir('/private/tmp/claude-501/-Users-sanadahiroyuki-Desktop-----------/0851ea54-42d0-42a0-86ee-4782804542bf/scratchpad/live');sys.argv=['http.server','8020'];runpy.run_module('http.server',run_name='__main__')"],
+      "port": 8020,
+      "autoPort": false
+    }
+  ]
+}

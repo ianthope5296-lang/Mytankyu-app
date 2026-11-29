@@ -1,0 +1,567 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>My探究 かんたん版モック</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+/* Layout: 1カラム（max 600px）・上に3タブ・主ボタンは1画面に1つ・記録は全画面シート */
+:root{
+  --bg:#EEF3F1; --paper:#FFFFFF; --ink:#1E2B2F; --sub:#5B6B6F; --line:#D3DEDA;
+  --accent:#0F6E66; --accent-ink:#FFFFFF; --hat:#F4B400; --hat-soft:#FFF4D1;
+  --done:#2E8B57; --done-soft:#E3F3EA; --danger:#C2412D;
+  --f-display:"Zen Maru Gothic","Hiragino Maru Gothic ProN","BIZ UDPGothic","Meiryo",sans-serif;
+  --f-body:"Zen Maru Gothic","Hiragino Maru Gothic ProN","BIZ UDPGothic","Meiryo",sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141C1E; --paper:#1D2729; --ink:#E7EEEC; --sub:#9FB0B2; --line:#2F3D40;
+  --accent:#3FB8AC; --accent-ink:#0B1A1A; --hat:#F4C542; --hat-soft:#3A3218;
+  --done:#5CC08A; --done-soft:#1E3328; --danger:#F07A66; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141C1E; --paper:#1D2729; --ink:#E7EEEC; --sub:#9FB0B2; --line:#2F3D40;
+  --accent:#3FB8AC; --accent-ink:#0B1A1A; --hat:#F4C542; --hat-soft:#3A3218;
+  --done:#5CC08A; --done-soft:#1E3328; --danger:#F07A66; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.7}
+rt{font-size:.55em;color:var(--sub)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--hat);outline-offset:2px}
+#app{max-width:600px;margin:0 auto;padding-inline:16px;padding-block:12px 40px;display:flex;flex-direction:column;gap:16px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.logo{font-family:var(--f-display);font-weight:900;font-size:22px;letter-spacing:.02em}
+.logo small{font-weight:700;font-size:13px;color:var(--sub);margin-left:6px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:5px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.tab{border:0;background:transparent;border-radius:999px;padding:10px 4px;font-weight:700;font-size:17px;display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.tab span{font-size:12px;color:var(--sub);font-weight:500}
+.tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+.tab[aria-selected="true"] span{color:var(--accent-ink);opacity:.85}
+.theme{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px}
+.theme .lbl{font-size:13px;color:var(--sub)}
+.theme .t{font-family:var(--f-display);font-weight:700;font-size:19px;text-wrap:balance}
+/* つぎにやること */
+.next{background:var(--hat-soft);border:2px solid var(--hat);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.next .lbl{font-weight:700;font-size:14px;letter-spacing:.06em}
+.next .what{font-family:var(--f-display);font-weight:900;font-size:22px;line-height:1.4}
+.next .where{font-size:14px;color:var(--sub)}
+.big{border:0;border-radius:14px;background:var(--accent);color:var(--accent-ink);font-weight:900;font-size:20px;padding:14px 18px;min-height:56px;width:100%}
+.big:active{transform:translateY(1px)}
+.ghost{border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:8px 14px;font-weight:700;font-size:15px;min-height:44px}
+h2{font-family:var(--f-display);font-size:18px;margin:0;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+h2 small{font-size:13px;color:var(--sub);font-weight:500}
+/* ステップチャート */
+.chart{display:flex;flex-direction:column;gap:12px}
+.lane{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
+.lane-name{font-weight:700;font-size:15px;color:var(--sub);margin-bottom:6px}
+.steps{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;align-items:flex-start}
+[hidden]{display:none!important}
+.sw{position:relative;flex:0 0 150px;display:flex;flex-direction:column}
+.step{width:100%;flex:0 0 auto;padding-right:10px!important;min-height:84px;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 30px 8px 10px;text-align:left;font-weight:700;font-size:15px;line-height:1.45;display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+.step .st{font-size:12px;font-weight:700;color:var(--sub)}
+.step.done{border-color:var(--done);background:var(--done-soft)}
+.step.done .st{color:var(--done)}
+.step.is-next{border-color:var(--hat);background:var(--hat-soft);box-shadow:0 0 0 3px var(--hat-soft)}
+.step.is-next .st{color:var(--ink)}
+.tools{display:flex;justify-content:flex-end;gap:6px;margin-top:6px}
+.ico{width:44px;height:40px;border:1px solid var(--line);background:var(--paper);border-radius:10px;font-size:18px;line-height:1;color:var(--sub)}
+.ico.x{color:var(--danger)}
+.confirm{margin-top:6px;border:2px solid var(--danger);border-radius:10px;background:var(--paper);padding:6px 8px;display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700}
+.confirm .warn{font-size:12px;color:var(--danger);font-weight:700}
+.confirm .row{display:flex;gap:6px}
+.confirm button{flex:1;min-height:40px;border-radius:8px;font-weight:900;font-size:15px}
+.confirm .yes{border:0;background:var(--danger);color:var(--paper)}
+.confirm .no{border:1px solid var(--line);background:var(--bg)}
+.add{flex:0 0 64px;min-height:84px;border:2px dashed var(--line);background:transparent;border-radius:12px;font-size:26px;color:var(--sub)}
+.addbox{flex:0 0 180px;display:flex;flex-direction:column;gap:6px}
+.addbox input{font:inherit;font-size:15px;padding:8px;border:2px solid var(--accent);border-radius:10px;background:var(--paper);color:var(--ink);width:100%}
+.menu{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.menu .ghost.del{color:var(--danger)}
+/* 記録シート */
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:20;overflow-y:auto}
+.sheet-in{max-width:600px;margin:0 auto;padding-inline:16px;padding-block:calc(env(safe-area-inset-top,0px) + 12px) calc(env(safe-area-inset-bottom,0px) + 32px);display:flex;flex-direction:column;gap:14px}
+.sheet-head{display:flex;align-items:center;gap:10px}
+.sheet-head .title{font-family:var(--f-display);font-weight:900;font-size:20px;line-height:1.35;min-width:0}
+.photo{display:flex;align-items:center;justify-content:center;gap:8px;min-height:120px;border:2px dashed var(--line);border-radius:var(--r);background:var(--paper);font-weight:700;color:var(--sub);cursor:pointer;overflow:hidden;text-align:center}
+.photo img{max-height:220px;width:auto;display:block}
+.photo input{position:absolute;opacity:0;width:1px;height:1px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-weight:700}
+.field textarea{font:inherit;font-size:17px;min-height:80px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);resize:vertical}
+.field textarea:focus{border-color:var(--accent);outline:none}
+.hint{font-size:13px;color:var(--sub)}
+.saved{font-size:14px;color:var(--done);font-weight:700;min-height:1.5em}
+/* きめる */
+.q{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.robo{display:flex;gap:10px;align-items:flex-start}
+.robo .face{flex:0 0 48px;height:48px;border-radius:12px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-size:26px}
+.robo .say{font-family:var(--f-display);font-weight:700;font-size:19px;line-height:1.5}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--hat);transition:width .25s}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:14px 10px;font-weight:700;font-size:17px;min-height:64px}
+.opt:hover{border-color:var(--accent)}
+.cand{border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:14px;text-align:left;font-family:var(--f-display);font-weight:700;font-size:18px;line-height:1.5;width:100%}
+.cand:hover{border-color:var(--hat)}
+/* まとめる */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.card.off{opacity:.45}
+.card .ct{font-weight:900;font-family:var(--f-display)}
+.card dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:15px}
+.card dt{color:var(--sub);font-weight:700}
+.card dd{margin:0;min-width:0}
+.card .row{display:flex;gap:6px;flex-wrap:wrap}
+.card img{max-height:120px;width:auto;border-radius:8px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;font-weight:700;display:flex;gap:12px;align-items:center;z-index:40;max-width:calc(100% - 32px)}
+.toast button{border:0;background:var(--hat);color:#1E2B2F;border-radius:8px;padding:6px 10px;font-weight:900}
+details.memo{background:var(--paper);border:1px dashed var(--line);border-radius:var(--r);padding:10px 14px;font-size:14px;color:var(--sub)}
+details.memo summary{font-weight:700;cursor:pointer;color:var(--ink)}
+details.memo ol{padding-left:1.3em;margin:8px 0}
+.empty{color:var(--sub);text-align:center;padding:20px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.lane-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.lane-head .lane-name{margin:0;flex:1;min-width:0}
+.badge{flex:0 0 26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:900;font-size:14px}
+.ico.sm{width:38px;height:34px;font-size:15px}
+.addbox.wide{flex:1;flex-direction:row;flex-wrap:wrap}
+.addbox.wide input{flex:1 1 180px;width:auto}
+.lane-add{border:2px dashed var(--line);background:transparent;border-radius:var(--r);padding:12px;font-weight:700;color:var(--sub);min-height:52px}
+.opt .oe{display:block;font-size:26px;line-height:1.2;margin-bottom:2px}
+.more-btn{border:2px dashed var(--line);background:transparent;border-radius:12px;padding:10px;font-weight:700;font-size:15px;color:var(--sub);min-height:48px}
+.more-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.extra{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.extra-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mini-confirm{display:flex;gap:6px;align-items:center;font-weight:700;color:var(--danger);font-size:14px}
+.mini-confirm button{border-radius:8px;padding:6px 10px;font-weight:900;min-height:36px}
+.mini-confirm .yes{border:0;background:var(--danger);color:var(--paper)}
+.mini-confirm .no{border:1px solid var(--line);background:var(--bg)}
+.quote{border-left:4px solid var(--accent);padding:4px 10px;background:var(--bg);border-radius:0 8px 8px 0;white-space:pre-wrap}
+.cite{font-size:13px;color:var(--sub)}
+.drawimg{max-width:100%;border-radius:8px;border:1px solid var(--line)}
+.chart-svg{width:100%;max-width:420px;height:auto;display:block}
+.svgt{fill:var(--ink);font-size:13px;font-family:var(--f-body)}
+.svgt.sm{font-size:12px}.svgt.b{font-weight:700;font-size:14px}
+.svgbar{fill:var(--accent)}
+.vA{fill:var(--accent);fill-opacity:.18;stroke:var(--accent);stroke-width:2}
+.vB{fill:var(--hat);fill-opacity:.22;stroke:var(--hat);stroke-width:2}
+.ct.sm{font-size:15px;font-weight:700}
+.inp{font:inherit;font-size:16px;padding:9px 10px;border:2px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);width:100%}
+.inp:focus{border-color:var(--accent);outline:none}
+.req{color:var(--danger);font-size:13px;margin-left:4px}
+.err{color:var(--danger);font-weight:700}
+.grow{display:flex;gap:8px;align-items:center}
+.grow .inp{flex:1;min-width:0}
+.grow2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grow3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grow3 textarea{min-height:70px}
+.stepper{display:flex;align-items:center;gap:6px;font-weight:900;font-variant-numeric:tabular-nums}
+.stepper button{width:40px;height:40px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-size:20px;font-weight:900}
+.stepper span{min-width:2ch;text-align:center}
+.draw-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pen{width:40px;height:40px;border-radius:50%;border:3px solid var(--paper);background:var(--c);box-shadow:0 0 0 2px var(--line)}
+.pen.on{box-shadow:0 0 0 3px var(--hat)}
+.draw-tools .ghost.on{border-color:var(--hat)}
+.cv{width:100%;height:auto;aspect-ratio:10/7;max-width:100%;background:#fff;border:2px solid var(--line);border-radius:12px;touch-action:none}
+.card-extra{max-width:360px}
+.big:disabled{opacity:.45}
+#sub{z-index:30}
+.show{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto}
+.show-in{min-height:100%;display:flex;flex-direction:column;max-width:1000px;margin:0 auto;padding-inline:16px;padding-block:calc(env(safe-area-inset-top,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 16px);gap:12px}
+.show-slide{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:28px}
+.sl-kicker{font-weight:700;color:var(--accent);letter-spacing:.06em}
+.sl-big{font-family:var(--f-display);font-weight:900;font-size:clamp(28px,5vw,48px);line-height:1.45;text-wrap:balance}
+.sl-title{font-family:var(--f-display);font-weight:900;font-size:clamp(24px,4vw,38px);line-height:1.4}
+.sl-body{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+.sl-vis{flex:1 1 280px;min-width:0}.sl-vis img{max-height:50vh;width:auto;border-radius:12px}
+.sl-text{flex:1 1 260px;min-width:0;font-size:clamp(18px,2.6vw,26px);line-height:1.7}
+.sl-lbl{font-size:.7em;color:var(--sub);font-weight:700}
+.sl-list{font-size:clamp(18px,2.6vw,26px);line-height:1.8;margin:0;padding-left:1.2em}
+.show-bar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;font-weight:700;font-variant-numeric:tabular-nums}
+@media (max-width:420px){.grow3{grid-template-columns:1fr}.more-grid{grid-template-columns:1fr 1fr}}
+@media (max-width:420px){.opts{grid-template-columns:1fr}.sw{flex-basis:132px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div id="app">
+  <header class="top">
+    <div class="logo">My<ruby>探究<rt>たんきゅう</rt></ruby><small>かんたん<ruby>版<rt>ばん</rt></ruby>モック</small></div>
+    <button class="ghost" id="reset" type="button">はじめから</button>
+  </header>
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="kimeru">きめる<span>テーマ</span></button>
+    <button class="tab" role="tab" data-tab="shiraberu">しらべる<span>ステップ・きろく</span></button>
+    <button class="tab" role="tab" data-tab="matomeru">まとめる<span>はっぴょう</span></button>
+  </nav>
+  <main id="view"></main>
+  <details class="memo">
+    <summary>せんせい<ruby>用<rt>よう</rt></ruby>メモ（このモックでためせること）</summary>
+    <ol>
+      <li><b>つぎにやること</b>：しらべるタブのいちばん上。1タップで記録が始まる。</li>
+      <li><b>箱をタップするとすぐ記録</b>：箱の下の ✏️ でなおす、✕ でけす（その場で確認）。</li>
+      <li><b>しらべること（レーン）</b>：名前の横の ✏️ で名前をなおす。いちばん下の「＋ しらべることを ふやす」で増やす。</li>
+      <li><b>記録は1画面・自動保存</b>：写真と3つの欄。Web引用・図・グラフ・ベン図は「＋ ほかの ほうほう」の中。Web引用は出典がないと入れられない。</li>
+      <li><b>テーマ探し</b>：本体と同じ4問・16パターン。候補をタップするとそのままテーマになる。戻るボタンあり、ふりがなは自動。</li>
+      <li><b>はっぴょうモード</b>：まとめるタブで「つかう」にしたカードが、大きな画面で1まいずつ出る（←→キーでも動く）。</li>
+    </ol>
+    <div>直前に記録を始めるまでのタップ数：<b id="tapcount">—</b>　（入力の文字は数えない）</div>
+    <div>データはこの端末のブラウザの中だけに保存されます（見本データ入り）。</div>
+  </details>
+</div>
+<div id="sheet" class="sheet" hidden></div>
+<div id="sub" class="sheet" hidden></div>
+<div id="show" class="show" hidden></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(function(){
+const KEY='tankyu-simple-mock-v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---- ふりがな（3年生以上で習う漢字を中心に、自動でルビをつける） ---- */
+const RUBY=[
+  ['お年寄り','年寄','としよ'],['生きもの','生','い'],['中幡','中幡','なかはた'],['場所','場所','ばしょ'],
+  ['近所','近所','きんじょ'],['公園','公園','こうえん'],['虫','虫','むし'],['猫','猫','ねこ'],['絶滅','絶滅','ぜつめつ'],
+  ['物語','物語','ものがたり'],['主人公','主人公','しゅじんこう'],['絵本','絵本','えほん'],['自然','自然','しぜん'],
+  ['道具','道具','どうぐ'],['植物','植物','しょくぶつ'],['困りごと','困','こま'],['解決','解決','かいけつ'],
+  ['商店街','商店街','しょうてんがい'],['役立','役立','やくだ'],['役に','役','やく'],['未来','未来','みらい'],['乗り物','乗','の'],
+  ['世界','世界','せかい'],['関係','関係','かんけい'],['紅葉','紅葉','こうよう'],['由来','由来','ゆらい'],
+  ['値段','値段','ねだん'],['宇宙','宇宙','うちゅう'],['昔話','昔話','むかしばなし'],['伏線','伏線','ふくせん'],
+  ['運動','運動','うんどう'],['動き','動','うご'],['動かす','動','うご'],['歴史','歴史','れきし'],['大会','大会','たいかい'],
+  ['選手','選手','せんしゅ'],['関わり','関','かか'],['盛り上げる','盛','も'],['家族','家族','かぞく'],
+  ['想像','想像','そうぞう'],['方法','方法','ほうほう'],['学年','学年','がくねん'],['実験','実験','じっけん'],
+  ['使った','使','つか'],['調べ','調','しら'],['出典','出典','しゅってん'],['発表','発表','はっぴょう'],
+];
+const RUBY_RE=new RegExp(RUBY.map(r=>r[0]).sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
+const RUBY_MAP=Object.fromEntries(RUBY.map(r=>[r[0],r]));
+const rb=s=>esc(s).replace(RUBY_RE,m=>{const [w,k,r]=RUBY_MAP[m];return w.replace(k,`<ruby>${k}<rt>${r}</rt></ruby>`)});
+
+const blankRec=()=>({a:'',b:'',c:'',photo:'',extras:[]});
+const sample=()=>({
+  tab:'shiraberu',
+  theme:'お年寄りが 歩きやすい 中幡の まちに するには？',
+  topics:[
+    {id:'t1',name:'あぶない 場所',steps:[
+      {id:'s1',title:'つうがくろの だんさを さがす',done:true,use:true,rec:{a:'がっこうから えきまでの みちを あるいた',b:'だんさが 7かしょ あった。こうえんの まえが いちばん たかい',c:'おとしよりは どこが こわいと おもっているのかな',photo:'',
+        extras:[{type:'graph',title:'だんさの たかさ しらべ',unit:'かしょ',rows:[{label:'ひくい',n:3},{label:'ふつう',n:3},{label:'たかい',n:1}]}]}},
+      {id:'s2',title:'ちずに だんさを かきこむ',done:false,use:true,rec:blankRec()}]},
+    {id:'t2',name:'お年寄りの こえ',steps:[
+      {id:'s3',title:'しつもんを 5つ かんがえる',done:false,use:true,rec:blankRec()},
+      {id:'s4',title:'デイサービスで インタビュー',done:false,use:true,rec:blankRec()}]},
+    {id:'t3',name:'ほかの まちの くふう',steps:[
+      {id:'s5',title:'本や ネットで しらべる',done:false,use:true,rec:blankRec()}]}
+  ]});
+let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.topics) S=sample();
+// 前の版のデータにも extras を足しておく。ルビ入りの古いテーマは見本に戻す
+S.topics.forEach(t=>t.steps.forEach(s=>{s.rec.extras=s.rec.extras||[]}));
+if(/<ruby>/.test(S.theme||'')||S.topics.some(t=>/<ruby>/.test(t.name))) S=sample();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠️ ほぞんできなかったよ')}};
+
+let taps=0,lastTaps=null,menuOpen=null,adding=null,addingLane=false,renaming=null,toastT=null;
+document.addEventListener('click',e=>{if(e.target.closest('button,label.photo'))taps++},true);
+
+function allSteps(){const a=[];S.topics.forEach(t=>t.steps.forEach(s=>a.push({t,s})));return a}
+function nextStep(){return allSteps().find(x=>!x.s.done)}
+function findStep(id){return allSteps().find(x=>x.s.id===id)}
+
+function toast(msg){
+  const el=$('#toast');clearTimeout(toastT);
+  el.innerHTML=`<span>${msg}</span>`;el.hidden=false;
+  toastT=setTimeout(()=>el.hidden=true,2800);
+}
+
+function render(){
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===S.tab));
+  const v=$('#view');
+  if(S.tab==='shiraberu') v.innerHTML=viewShiraberu();
+  else if(S.tab==='kimeru') v.innerHTML=viewKimeru();
+  else v.innerHTML=viewMatomeru();
+  $('#tapcount').textContent=lastTaps==null?'—':lastTaps+' タップ';
+  const f=$('#addinput')||$('#laneinput')||$('#renameinput'); if(f){f.focus();f.select&&renaming&&f.select()}
+  save();
+}
+const themeBox=()=>`<div class="theme"><div class="lbl">わたしのテーマ</div><div class="t">${S.theme?rb(S.theme):'まだ きまっていないよ。「きめる」から えらぼう'}</div></div>`;
+
+/* ================= しらべる ================= */
+function viewShiraberu(){
+  const n=nextStep();
+  const nextHTML=n?`<section class="next" aria-label="つぎにやること">
+      <div class="lbl">★ つぎにやること</div>
+      <div class="what">${rb(n.s.title)}</div>
+      <div class="where">「${rb(n.t.name)}」の ステップ</div>
+      <button class="big" type="button" data-rec="${n.s.id}">📝 きろくする</button></section>`
+    :`<section class="next"><div class="what">ぜんぶの ステップが できたよ！🎉</div>
+      <button class="big" type="button" data-go="matomeru">まとめるへ すすむ</button></section>`;
+  const lanes=S.topics.map((t,ti)=>`<div class="lane">
+    <div class="lane-head">${renaming===t.id
+      ?`<div class="addbox wide"><input id="renameinput" value="${esc(t.name)}" aria-label="しらべることの 名前"><button class="ghost" type="button" data-renameok="${t.id}">✓ きめる</button></div>`
+      :`<span class="badge">${ti+1}</span><span class="lane-name">${rb(t.name)}</span><button class="ico sm" type="button" data-rename="${t.id}" aria-label="${esc(t.name)} の 名前を なおす" title="名前を なおす">✏️</button>`}</div>
+    <div class="steps">`+
+    t.steps.map(s=>{
+      const isNext=n&&n.s.id===s.id, hasRec=s.rec.a||s.rec.b||s.rec.c||s.rec.photo||s.rec.extras.length;
+      return `<div class="sw">
+        <button class="step ${s.done?'done':''} ${isNext?'is-next':''}" type="button" data-rec="${s.id}">
+          <span>${rb(s.title)}</span><span class="st">${s.done?'✓ できた':isNext?'★ つぎ':'これから'}</span>
+        </button>
+        ${menuOpen===s.id
+          ?`<div class="confirm" role="group" aria-label="けすかどうか"><span>ほんとうに けす？</span>${hasRec?'<span class="warn">かいた きろくも きえるよ</span>':''}<div class="row"><button class="yes" type="button" data-del="${s.id}">けす</button><button class="no" type="button" data-cancel="1">やめる</button></div></div>`
+          :`<div class="tools"><button class="ico" type="button" data-edit="${s.id}" aria-label="${esc(s.title)} を なおす" title="なおす">✏️</button><button class="ico x" type="button" data-ask="${s.id}" aria-label="${esc(s.title)} を けす" title="けす">✕</button></div>`}
+      </div>`}).join('')+
+    (adding===t.id?`<div class="addbox"><input id="addinput" placeholder="やること" aria-label="あたらしいステップ"><button class="ghost" type="button" data-addok="${t.id}">✓ ついか</button></div>`
+      :`<button class="add" type="button" data-add="${t.id}" aria-label="ステップを ふやす">＋</button>`)+
+    `</div></div>`).join('');
+  const laneAdd=addingLane
+    ?`<div class="lane"><div class="addbox wide"><input id="laneinput" placeholder="れい：お店の人の くふう" aria-label="あたらしい しらべること"><button class="ghost" type="button" data-laneok="1">✓ ついか</button><button class="ghost" type="button" data-lanecancel="1">やめる</button></div></div>`
+    :`<button class="lane-add" type="button" data-laneadd="1">＋ しらべることを ふやす</button>`;
+  return `<div class="stack">${themeBox()}${nextHTML}
+    <h2>ステップチャート<small>はこを タップすると きろくできるよ</small></h2><div class="chart">${lanes}${laneAdd}</div></div>`;
+}
+
+/* ================= きめる（テーマさがし：本体の4問・16パターンを移植） ================= */
+const Q=[
+  {say:'いちばん わくわくするのは、どんな とき？',opts:[['A','🐛','いきものを 見る・さがす'],['B','🔨','こうさく・ものづくり'],['C','🔍','なぞ・クイズを 考える'],['D','⚽','からだを 動かす']]},
+  {say:'きょうみが あるのは、どんな こと？',opts:[['1','🌱','しぜん・いきもの'],['2','🏘️','まち・くらし'],['3','🚀','みらい・かがく'],['4','🎨','ものがたり・アート']]},
+  {say:'しらべるなら、どんな 方法が すき？',opts:[['1','🚶','げんばに 行って 見る'],['2','📚','本や ネットで しらべる'],['3','🎤','だれかに 話を 聞く'],['4','🧪','じっけんして たしかめる']]},
+  {say:'たんきゅうで、だれの 役に 立ちたい？',opts:[['F','👨‍👩‍👧','家族や 友だち'],['T','🏘️','町の 人たち'],['K','🧒','小さい子や 下の 学年の 子'],['N','🌍','生きものや みらいの 人']]},
+];
+const METHOD={1:'げんばに 行って',2:'本や ネットで',3:'だれかに 話を 聞いて',4:'じっけんして'};
+const WHO={F:'家族や 友だち',T:'町の 人たち',K:'小さい子',N:'生きものや みらいの人'};
+const MATRIX={
+  A1:['近所の 川や 公園に いる 生きもの','冬みんする 虫の ひみつ'],A2:['町に すむ ノラ猫の くらし','学校の まわりの 生きものマップ'],
+  A3:['絶滅しそうな 生きものの くらし','生きものと ペットロボットの ちがい'],A4:['物語に 出てくる 生きものの ひみつ','生きものが 主人公の 絵本'],
+  B1:['自然に やさしい 道具','植物を そだてる べんりな 道具'],B2:['町の 困りごとを 解決する 道具','商店街で 役立つ アイデアグッズ'],
+  B3:['未来の 乗り物の アイデア','AIロボットの おもちゃ'],B4:['物語の 世界に 出てくる 道具','オリジナルの ボードゲーム'],
+  C1:['雲の 形と 天気の 関係','紅葉が 色づく しくみ'],C2:['町の 名前の 由来','商店街の 値段の ひみつ'],
+  C3:['AIが 考える しくみ','宇宙に のこる なぞ'],C4:['昔話に かくれた なぞ','物語の 伏線の しくみ'],
+  D1:['生きものの 動き方から 考える スポーツ','自然の 中で できる 運動'],D2:['町の 運動しせつ マップ','地いきの スポーツ大会の 歴史'],
+  D3:['未来の スポーツの すがた','スポーツと AIの 関わり'],D4:['スポーツ選手の 物語','運動会を 盛り上げる アイデア'],
+};
+const VERB={A:{mid:'しらべて',end:'伝えよう'},B:{mid:'作って',end:'とどけよう'},C:{mid:'とき明かして',end:'伝えよう'},D:{mid:'考えて',end:'楽しんでもらおう'}};
+const THIRD={A:(w,m)=>`${w}の ために、${m}、いきものの ひみつを さがしてみよう`,B:(w,m)=>`${w}の ために、${m}、自分だけの 道具を 考えてみよう`,
+  C:(w,m)=>`${w}の ために、${m}、気になる ふしぎを とき明かそう`,D:(w,m)=>`${w}の ために、${m}、からだを 使った ぎもんを しらべてみよう`};
+function candidates(a){
+  const [q1,q2,q3,q4]=a, pair=MATRIX[q1+q2], v=VERB[q1], who=WHO[q4];
+  const tail=q4==='N'?`${who}の ために、やくだてよう`:`${who}に ${v.end}`;
+  return [`${pair[0]}を ${v.mid}、${tail}`,`${pair[1]}を ${v.mid}、${tail}`,THIRD[q1](who,METHOD[q3])];
+}
+let W=null;
+function viewKimeru(){
+  if(!W) return `<div class="stack">${themeBox()}
+    <div class="q"><div class="robo"><div class="face">🤖</div><div class="say">4つの しつもんに こたえると、テーマの こうほを 3つ だすよ。</div></div>
+    <button class="big" type="button" data-wiz="start">${S.theme?'テーマを えらびなおす':'テーマを さがす'}</button></div></div>`;
+  if(W.q<Q.length){
+    const q=Q[W.q];
+    return `<div class="q"><div class="hint">しつもん ${W.q+1} / ${Q.length}</div>
+      <div class="bar" aria-hidden="true"><i style="width:${W.q/Q.length*100}%"></i></div>
+      <div class="robo"><div class="face">🤖</div><div class="say">${rb(q.say)}</div></div>
+      <div class="opts">${q.opts.map(o=>`<button class="opt" type="button" data-ans="${o[0]}"><span class="oe">${o[1]}</span>${rb(o[2])}</button>`).join('')}</div>
+      <div><button class="ghost" type="button" data-wiz="back">← ひとつ もどる</button></div></div>`;
+  }
+  const c=candidates(W.ans);
+  return `<div class="q"><div class="bar"><i style="width:100%"></i></div>
+    <div class="robo"><div class="face">🤖</div><div class="say">どれも「${rb(WHO[W.ans[3]])}」の 役に 立つ テーマだよ。タップすると きまるよ。</div></div>
+    ${c.map((t,i)=>`<button class="cand" type="button" data-cand="${i}">${rb(t)}</button>`).join('')}
+    <div><button class="ghost" type="button" data-wiz="back">← ひとつ もどる</button></div></div>`;
+}
+
+/* ================= 記録の「ほかの ほうほう」の見た目 ================= */
+function barSVG(rows,unit){
+  const r=rows.filter(x=>x.label.trim()||x.n); if(!r.length) return '<div class="hint">こたえを 入れると グラフに なるよ</div>';
+  const max=Math.max(1,...r.map(x=>x.n)), W2=320, bh=26, gap=10, lw=90, H=r.length*(bh+gap)+8;
+  return `<svg class="chart-svg" viewBox="0 0 ${W2} ${H}" role="img" aria-label="ぼうグラフ">`+r.map((x,i)=>{
+    const y=4+i*(bh+gap), w=Math.max(2,(W2-lw-50)*x.n/max);
+    return `<text x="${lw-6}" y="${y+bh*.68}" text-anchor="end" class="svgt">${esc(x.label||'？')}</text><rect x="${lw}" y="${y}" width="${w}" height="${bh}" rx="5" class="svgbar"/><text x="${lw+w+6}" y="${y+bh*.68}" class="svgt">${x.n}${esc(unit||'')}</text>`}).join('')+`</svg>`;
+}
+function vennSVG(v){
+  const L=s=>s.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,4);
+  const col=(arr,x)=>arr.map((t,i)=>`<text x="${x}" y="${92+i*20}" text-anchor="middle" class="svgt sm">${esc(t)}</text>`).join('');
+  return `<svg class="chart-svg" viewBox="0 0 340 200" role="img" aria-label="ベン図">
+    <circle cx="125" cy="105" r="85" class="vA"/><circle cx="215" cy="105" r="85" class="vB"/>
+    <text x="100" y="40" text-anchor="middle" class="svgt b">${esc(v.a||'A')}</text><text x="240" y="40" text-anchor="middle" class="svgt b">${esc(v.b||'B')}</text>
+    ${col(L(v.onlyA),85)}${col(L(v.both),170)}${col(L(v.onlyB),255)}</svg>`;
+}
+function extraHTML(x){
+  if(x.type==='web') return `<div class="quote">${esc(x.text)}</div><div class="cite">🔗 ${rb('出典')}：${esc(x.source)}</div>`;
+  if(x.type==='draw') return `<img src="${x.dataUrl}" alt="かいた図" class="drawimg">`;
+  if(x.type==='graph') return `${x.title?`<div class="ct sm">${esc(x.title)}</div>`:''}${barSVG(x.rows,x.unit)}`;
+  if(x.type==='venn') return vennSVG(x);
+  return '';
+}
+const EXTRA_LABEL={web:'🌐 Webから いんよう',draw:'✏️ 図',graph:'📊 グラフ',venn:'🔵 ベン図'};
+
+/* ================= 記録シート ================= */
+let saveT=null, sheetState={more:false,delIdx:null};
+function openRec(id,keep){
+  const x=findStep(id); if(!x) return;
+  if(!keep){lastTaps=taps;sheetState={more:false,delIdx:null}} menuOpen=null;
+  const r=x.s.rec, sh=$('#sheet');
+  const ex=r.extras.map((e,i)=>`<div class="extra"><div class="extra-head"><b>${EXTRA_LABEL[e.type]}</b>${sheetState.delIdx===i
+      ?`<span class="mini-confirm">けす？ <button class="yes" type="button" data-xdel="${i}">けす</button><button class="no" type="button" data-xcancel="1">やめる</button></span>`
+      :`<button class="ico x" type="button" data-xask="${i}" aria-label="けす">✕</button>`}</div>${extraHTML(e)}</div>`).join('');
+  sh.innerHTML=`<div class="sheet-in">
+    <div class="sheet-head"><button class="ghost" type="button" data-close="1">← もどる</button><div class="title">${rb(x.s.title)}</div></div>
+    <label class="photo" id="photoBox"><input type="file" accept="image/*" id="photoIn">${r.photo?`<img src="${r.photo}" alt="とった写真">`:'📷 しゃしんを いれる（なくてもOK）'}</label>
+    ${ex}
+    ${sheetState.more
+      ?`<div class="more-grid"><button class="opt" type="button" data-sub="web"><span class="oe">🌐</span>Webから いんよう</button><button class="opt" type="button" data-sub="draw"><span class="oe">✏️</span>図を かく</button><button class="opt" type="button" data-sub="graph"><span class="oe">📊</span>グラフを 作る</button><button class="opt" type="button" data-sub="venn"><span class="oe">🔵</span>ベン図で くらべる</button></div>`
+      :`<button class="more-btn" type="button" data-more="1">＋ ほかの ほうほう（Webから いんよう・図・グラフ・ベン図）</button>`}
+    <div class="field"><label for="fa">しらべたこと</label><textarea id="fa">${esc(r.a)}</textarea></div>
+    <div class="field"><label for="fb">わかったこと</label><textarea id="fb">${esc(r.b)}</textarea></div>
+    <div class="field"><label for="fc">ふしぎに<ruby>思<rt>おも</rt></ruby>ったこと・<ruby>次<rt>つぎ</rt></ruby>にやること</label><textarea id="fc">${esc(r.c)}</textarea></div>
+    <div class="hint">🎤 キーボードの マイクを つかうと、はなして にゅうりょくできるよ。</div>
+    <div class="saved" id="saved" aria-live="polite">${(r.a||r.b||r.c)?'✓ ほぞんしてあるよ':''}</div>
+    <button class="big" type="button" data-done="1">${x.s.done?'✓ とじる':'できた！ つぎへ'}</button></div>`;
+  sh.hidden=false; if(!keep) sh.scrollTop=0;
+  const upd=()=>{r.a=$('#fa').value;r.b=$('#fb').value;r.c=$('#fc').value;save();
+    clearTimeout(saveT);$('#saved').textContent='…';saveT=setTimeout(()=>$('#saved').textContent='✓ じどうで ほぞんしたよ',400)};
+  ['#fa','#fb','#fc'].forEach(s=>$(s).addEventListener('input',upd));
+  $('#photoIn').onchange=e=>{const f=e.target.files[0];if(!f)return;shrink(f,800,u=>{r.photo=u;save();openRec(id,true)})};
+  sh.onclick=e=>{
+    const b=e.target.closest('button'); if(!b) return; const d=b.dataset;
+    if(d.close){sh.hidden=true;render()}
+    else if(d.more){sheetState.more=true;openRec(id,true)}
+    else if(d.sub){openSub(d.sub,id)}
+    else if(d.xask){sheetState.delIdx=+d.xask;openRec(id,true)}
+    else if(d.xcancel){sheetState.delIdx=null;openRec(id,true)}
+    else if(d.xdel){r.extras.splice(+d.xdel,1);sheetState.delIdx=null;save();openRec(id,true)}
+    else if(d.done){const was=x.s.done; x.s.done=true; sh.hidden=true; taps=0; S.tab='shiraberu'; render();
+      if(!was){const n=nextStep();toast(n?`よくできました！ つぎは「${rb(n.s.title)}」`:'ぜんぶ できたよ！🎉')}}
+  };
+  if(!keep) $('#fa').focus({preventScroll:true});
+}
+function shrink(file,max,cb){const img=new Image(),fr=new FileReader();
+  fr.onload=()=>{img.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,max/Math.max(img.width,img.height));
+    c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.75))};img.src=fr.result};fr.readAsDataURL(file)}
+
+/* ---- 「ほかの ほうほう」の入力画面（記録シートの上に重ねる） ---- */
+function openSub(type,stepId){
+  const r=findStep(stepId).s.rec, sub=$('#sub');
+  let st={web:{text:'',source:''},draw:{},graph:{title:'',unit:'',rows:[{label:'',n:0},{label:'',n:0}]},venn:{a:'',b:'',onlyA:'',onlyB:'',both:''}}[type], err='';
+  const body=()=>{
+    if(type==='web') return `<div class="field"><label for="wt">いんようする 文</label><textarea id="wt" placeholder="しらべた ページから、大事な ところを みじかく 書きうつそう">${esc(st.text)}</textarea></div>
+      <div class="hint">☝️ みじかく、大事な ところだけ（まるごと コピーは しない）</div>
+      <div class="field"><label for="ws">${rb('出典')}（サイトの 名前や URL）<span class="req">※ひつよう</span></label><input id="ws" class="inp" value="${esc(st.source)}" placeholder="れい：〇〇市の こうしきサイト"></div>`;
+    if(type==='draw') return `<div class="draw-tools"><button class="pen on" type="button" data-pen="#1E2B2F" style="--c:#1E2B2F" aria-label="くろ"></button><button class="pen" type="button" data-pen="#D2462B" style="--c:#D2462B" aria-label="あか"></button><button class="pen" type="button" data-pen="#2F7FB0" style="--c:#2F7FB0" aria-label="あお"></button><button class="ghost" type="button" data-pen="erase">🧹 けしゴム</button><button class="ghost" type="button" data-pen="clear">ぜんぶ けす</button></div>
+      <canvas id="cv" width="800" height="560" class="cv"></canvas><div class="hint">ゆびや ペンで かけるよ</div>`;
+    if(type==='graph') return `<div class="hint">「こたえ」を 入れて、＋で 1つずつ 数えよう</div>`+st.rows.map((x,i)=>`<div class="grow"><input class="inp" data-gl="${i}" value="${esc(x.label)}" placeholder="こたえ（れい：たかい）"><div class="stepper"><button type="button" data-gm="${i}" aria-label="へらす">－</button><span>${x.n}</span><button type="button" data-gp="${i}" aria-label="ふやす">＋</button></div></div>`).join('')+
+      `<button class="ghost" type="button" data-gadd="1">＋ こたえを ふやす</button><div id="gprev">${barSVG(st.rows,st.unit)}</div>
+      <details><summary class="hint">グラフの 題名・たんい（なくてもOK）</summary><input class="inp" id="gt" value="${esc(st.title)}" placeholder="題名"><input class="inp" id="gu" value="${esc(st.unit)}" placeholder="たんい（人・回・こ）"></details>`;
+    if(type==='venn') return `<div class="grow2"><input class="inp" id="va" value="${esc(st.a)}" placeholder="Aの 名前"><input class="inp" id="vb" value="${esc(st.b)}" placeholder="Bの 名前"></div>
+      <div class="hint">1行に 1こずつ 書こう</div>
+      <div class="grow3"><div class="field"><label for="v1">Aだけ</label><textarea id="v1">${esc(st.onlyA)}</textarea></div><div class="field"><label for="v3">りょうほう</label><textarea id="v3">${esc(st.both)}</textarea></div><div class="field"><label for="v2">Bだけ</label><textarea id="v2">${esc(st.onlyB)}</textarea></div></div>
+      <div id="vprev">${vennSVG(st)}</div>`;
+  };
+  const draw=()=>{
+    sub.innerHTML=`<div class="sheet-in"><div class="sheet-head"><button class="ghost" type="button" data-sclose="1">← もどる</button><div class="title">${EXTRA_LABEL[type]}</div></div>
+      ${body()}${err?`<div class="err" role="alert">${err}</div>`:''}<button class="big" type="button" data-sok="1">✅ できた！</button></div>`;
+    sub.hidden=false;
+    if(type==='draw') initCanvas();
+  };
+  let ctx,pen='#1E2B2F',strokesDone=false;
+  function initCanvas(){
+    const cv=$('#cv'); ctx=cv.getContext('2d'); ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);ctx.lineCap='round';ctx.lineJoin='round';
+    let last=null;
+    const pt=e=>{const b=cv.getBoundingClientRect();return [(e.clientX-b.left)*cv.width/b.width,(e.clientY-b.top)*cv.height/b.height]};
+    cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);last=pt(e);strokesDone=true};
+    cv.onpointermove=e=>{if(!last)return;const p=pt(e);ctx.strokeStyle=pen==='erase'?'#fff':pen;ctx.lineWidth=pen==='erase'?28:6;ctx.beginPath();ctx.moveTo(...last);ctx.lineTo(...p);ctx.stroke();last=p};
+    cv.onpointerup=cv.onpointercancel=()=>last=null;
+  }
+  const sync=()=>{
+    if(type==='web'){st.text=$('#wt').value;st.source=$('#ws').value}
+    if(type==='graph'){sub.querySelectorAll('[data-gl]').forEach(i=>st.rows[+i.dataset.gl].label=i.value);if($('#gt')){st.title=$('#gt').value;st.unit=$('#gu').value}}
+    if(type==='venn'){st.a=$('#va').value;st.b=$('#vb').value;st.onlyA=$('#v1').value;st.onlyB=$('#v2').value;st.both=$('#v3').value}
+  };
+  sub.oninput=()=>{sync();if(type==='graph')$('#gprev').innerHTML=barSVG(st.rows,st.unit);if(type==='venn')$('#vprev').innerHTML=vennSVG(st)};
+  sub.onclick=e=>{
+    const b=e.target.closest('button'); if(!b) return; const d=b.dataset;
+    if(d.sclose){sub.hidden=true;return}
+    if(d.pen){if(d.pen==='clear'){ctx.fillStyle='#fff';ctx.fillRect(0,0,800,560);strokesDone=false}else{pen=d.pen;sub.querySelectorAll('.draw-tools button').forEach(x=>x.classList.toggle('on',x===b))}return}
+    if(d.gp||d.gm){sync();const i=+(d.gp??d.gm);st.rows[i].n=Math.max(0,st.rows[i].n+(d.gp!=null?1:-1));draw();return}
+    if(d.gadd){sync();st.rows.push({label:'',n:0});draw();sub.querySelectorAll('[data-gl]')[st.rows.length-1].focus();return}
+    if(d.sok){
+      if(type!=='draw') sync();
+      if(type==='web'){if(!st.text.trim()){err='いんようする 文を 書いてね';return draw()} if(!st.source.trim()){err='🔗 出典を 書いてね（どこから もってきたか）';return draw()}
+        r.extras.push({type:'web',text:st.text.trim(),source:st.source.trim()})}
+      if(type==='draw'){if(!strokesDone){err='まだ なにも かいていないよ';return draw()} r.extras.push({type:'draw',dataUrl:$('#cv').toDataURL('image/jpeg',.7)})}
+      if(type==='graph'){const rows=st.rows.filter(x=>x.label.trim());if(!rows.length){err='こたえを 1つは 入れてね';return draw()} r.extras.push({type:'graph',title:st.title.trim(),unit:st.unit.trim(),rows})}
+      if(type==='venn'){if(!st.a.trim()||!st.b.trim()){err='くらべる 2つの 名前を 入れてね';return draw()} r.extras.push({type:'venn',...st})}
+      save(); sub.hidden=true; sheetState.more=false; openRec(stepId,true); toast(EXTRA_LABEL[type]+' を いれたよ');
+    }
+  };
+  draw();
+}
+
+/* ================= まとめる ================= */
+function doneList(){
+  const done=[];S.topics.forEach(t=>t.steps.forEach(s=>{if(s.done)done.push({t,s})}));
+  S.order=(S.order||[]).filter(id=>done.some(d=>d.s.id===id));
+  done.forEach(d=>{if(!S.order.includes(d.s.id))S.order.push(d.s.id)});
+  return S.order.map(id=>done.find(d=>d.s.id===id));
+}
+function viewMatomeru(){
+  const list=doneList();
+  if(!list.length) return `<div class="empty">「できた！」を おした きろくが、ここに はっぴょうの したがきとして ならぶよ。</div>`;
+  const used=list.filter(x=>x.s.use).length;
+  return `<div class="stack">${themeBox()}
+    <button class="big" type="button" data-show="1" ${used?'':'disabled'}>▶ はっぴょうモード（${used+2}まい）</button>
+    <h2>はっぴょうの したがき<small>きろくから じどうで つくったよ</small></h2>`+
+    list.map(({t,s},i)=>`<div class="card ${s.use?'':'off'}">
+      <div class="ct">${i+1}. ${rb(s.title)}</div>
+      ${s.rec.photo?`<img src="${s.rec.photo}" alt="">`:''}
+      ${s.rec.extras.map(e=>`<div class="card-extra">${extraHTML(e)}</div>`).join('')}
+      <dl><dt>わかったこと</dt><dd>${esc(s.rec.b||'—')}</dd><dt>ふしぎ・つぎ</dt><dd>${esc(s.rec.c||'—')}</dd></dl>
+      <div class="row"><button class="ghost" type="button" data-use="${s.id}">${s.use?'つかわない':'つかう'}</button>
+      <button class="ghost" type="button" data-up="${i}" ${i===0?'disabled':''} aria-label="上へ">↑</button>
+      <button class="ghost" type="button" data-down="${i}" ${i===list.length-1?'disabled':''} aria-label="下へ">↓</button></div></div>`).join('')+`</div>`;
+}
+/* ---- はっぴょうモード（大きな画面で 1まいずつ） ---- */
+function openShow(){
+  const used=doneList().filter(x=>x.s.use);
+  const slides=[`<div class="sl-kicker">わたしたちの たんきゅう</div><div class="sl-big">${rb(S.theme||'テーマ')}</div>`]
+    .concat(used.map(({t,s},i)=>{const vis=s.rec.photo?`<img src="${s.rec.photo}" alt="">`:(s.rec.extras[0]?extraHTML(s.rec.extras[0]):'');
+      return `<div class="sl-kicker">${i+1}. ${rb(t.name)}</div><div class="sl-title">${rb(s.title)}</div><div class="sl-body">${vis?`<div class="sl-vis">${vis}</div>`:''}<div class="sl-text"><div class="sl-lbl">わかったこと</div>${esc(s.rec.b||'—')}</div></div>`}))
+    .concat([`<div class="sl-kicker">これから</div><div class="sl-title">つぎに しらべたいこと</div><ul class="sl-list">${used.map(x=>x.s.rec.c).filter(Boolean).map(c=>`<li>${esc(c)}</li>`).join('')||'<li>みんなの しつもんを きこう</li>'}</ul>`]);
+  let i=0; const el=$('#show');
+  const draw=()=>{el.innerHTML=`<div class="show-in"><div class="show-slide">${slides[i]}</div>
+    <div class="show-bar"><button class="ghost" type="button" data-sp="1" ${i===0?'disabled':''}>← まえ</button><span>${i+1} / ${slides.length}</span><button class="ghost" type="button" data-sn="1" ${i===slides.length-1?'disabled':''}>つぎ →</button><button class="ghost" type="button" data-sx="1">✕ とじる</button></div></div>`};
+  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+    if(d.sp&&i>0){i--;draw()} else if(d.sn&&i<slides.length-1){i++;draw()} else if(d.sx){el.hidden=true;document.removeEventListener('keydown',key)}};
+  const key=e=>{if(e.key==='ArrowRight'&&i<slides.length-1){i++;draw()}if(e.key==='ArrowLeft'&&i>0){i--;draw()}if(e.key==='Escape'){el.hidden=true;document.removeEventListener('keydown',key)}};
+  document.addEventListener('keydown',key);
+  draw(); el.hidden=false;
+}
+
+/* ================= クリック処理 ================= */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b||b.closest('#sheet,#sub,#show')) return;
+  const d=b.dataset;
+  if(d.tab){S.tab=d.tab;menuOpen=null;adding=null;addingLane=false;renaming=null;render();return}
+  if(b.id==='reset'){S=sample();W=null;menuOpen=null;adding=null;addingLane=false;renaming=null;taps=0;lastTaps=null;render();toast('見本データに もどしたよ');return}
+  if(d.go){S.tab=d.go;render();return}
+  if(d.rec){openRec(d.rec);return}
+  if(d.ask){menuOpen=d.ask;render();return}
+  if(d.cancel){menuOpen=null;render();return}
+  if(d.edit){const x=findStep(d.edit);const box=b.closest('.sw');
+    box.innerHTML=`<div class="addbox"><input id="editinput" value="${esc(x.s.title)}" aria-label="ステップの 名前"><button class="ghost" type="button" data-editok="${x.s.id}">✓ きめる</button></div>`;
+    $('#editinput').focus();$('#editinput').onkeydown=ev=>{if(ev.key==='Enter')box.querySelector('[data-editok]').click()};return}
+  if(d.editok){const v=$('#editinput').value.trim();if(v)findStep(d.editok).s.title=v;render();return}
+  if(d.del){const x=findStep(d.del);x.t.steps.splice(x.t.steps.indexOf(x.s),1);menuOpen=null;render();toast(`「${esc(x.s.title)}」を けしたよ`);return}
+  if(d.add){adding=d.add;render();$('#addinput').onkeydown=ev=>{if(ev.key==='Enter')$(`[data-addok="${d.add}"]`).click()};return}
+  if(d.addok){const v=$('#addinput').value.trim();const t=S.topics.find(t=>t.id===d.addok);
+    if(v)t.steps.push({id:'s'+Date.now(),title:v,done:false,use:true,rec:blankRec()});adding=null;render();return}
+  if(d.laneadd){addingLane=true;render();$('#laneinput').onkeydown=ev=>{if(ev.key==='Enter')$('[data-laneok]').click()};return}
+  if(d.lanecancel){addingLane=false;render();return}
+  if(d.laneok){const v=$('#laneinput').value.trim();if(v)S.topics.push({id:'t'+Date.now(),name:v,steps:[]});addingLane=false;render();if(v)toast(`「${esc(v)}」を ふやしたよ。＋で ステップを 入れよう`);return}
+  if(d.rename){renaming=d.rename;render();$('#renameinput').onkeydown=ev=>{if(ev.key==='Enter')$('[data-renameok]').click()};return}
+  if(d.renameok){const v=$('#renameinput').value.trim();if(v)S.topics.find(t=>t.id===d.renameok).name=v;renaming=null;render();return}
+  if(d.wiz==='start'){W={q:0,ans:[]};render();return}
+  if(d.wiz==='back'){if(W.q===0)W=null;else{W.q--;W.ans.pop()}render();return}
+  if(d.ans){W.ans.push(d.ans);W.q++;render();return}
+  if(d.cand){S.theme=candidates(W.ans)[+d.cand];W=null;S.tab='shiraberu';render();toast('テーマが きまったよ！');return}
+  if(d.use){const x=findStep(d.use);x.s.use=!x.s.use;render();return}
+  if(d.up||d.down){const i=+(d.up??d.down),j=d.up!=null?i-1:i+1;[S.order[i],S.order[j]]=[S.order[j],S.order[i]];render();return}
+  if(d.show){openShow();return}
+});
+render();
+})();
+</script>
+
+</body></html>

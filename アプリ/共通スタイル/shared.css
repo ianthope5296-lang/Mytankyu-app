@@ -1,0 +1,103 @@
+  @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap');
+
+  /* 3つのアプリ(ノート・テーマさがし・先生用ビュー)で 共通の スタイル。
+     値は デザインシステム「My たんきゅう」の tokens.json と 同じ。 */
+  :root{
+    /* 紙と 文字 */
+    --paper: #FBF3E2;
+    --paper-deep: #F3E7CE;
+    --ink: #2B2118;
+    --ink-soft: #6B5B4A;
+    --line: #E4D5B8;
+    /* ブランドの 色 */
+    --forest: #1F5D50;
+    --forest-deep: #164A40;
+    --sky: #3E8FB0;        /* わく線・ぬりつぶし用。文字には つかわない */
+    --sky-ink: #2A6E8B;    /* 青い 文字 */
+    --sun: #F4A93B;
+    --sun-ink: #8A5A00;      /* うすい だいだい色の 上の 文字 */
+    --sun-ink-deep: #4A2E00; /* --sun の 上の 文字 */
+    --coral: #D4451D;
+    --coral-deep: #B03B1A; /* コーラル色の 文字・エラー */
+    /* カードの うすい色(グループ分け用。この じゅんばんで つかう) */
+    --tint-warm: #FDEFD9;
+    --tint-green: #E4F2ED;
+    --tint-blue: #E4EEF4;
+
+    /* 文字の 大きさは この 5だんかい だけ(絵文字・大きな数字は のぞく) */
+    --t-title: 24px;    /* 画面の 見出し(ゴール・しつもんなど。1画面に 1つ) */
+    --t-lead: 22px;     /* 主役の 文(つぎに やること) */
+    --t-head: 18px;     /* まとまりの 見出し・レーンの 名前 */
+    --t-body: 16px;     /* ふつうの 文・ボタン・入力らん */
+    --t-meta: 13px;     /* 日付・かず・タグ・ヒント */
+
+    /* 前の 名前(まだ 見直していない 画面で つかっている)。5だんかいに 読みかえる */
+    --text-xs: var(--t-meta);
+    --text-sm: var(--t-body);
+    --text-md: var(--t-body);
+    --text-lg: var(--t-lead);
+    --text-xl: var(--t-title);
+    --text-2xl: var(--t-title);
+    --text-3xl: var(--t-title);
+
+    /* 角の まるみの 段階 */
+    --radius-sm: 8px;    /* 小さい ボタン・チェック */
+    --radius-md: 12px;   /* 入力らん・ボタン・カードの 中の 箱 */
+    --radius-lg: 18px;   /* カード */
+    --radius-xl: 24px;   /* さいしょの 画面などの 大きな カード */
+    --radius-pill: 999px;/* まるい ボタン・タグ */
+
+    --tap-min: 44px;    /* 押せる はんいの いちばん 小さい 大きさ */
+  }
+  /* 見やすい いろ(高コントラスト)。文字は 7:1 以上、わく線は 3:1 以上 */
+  [data-theme="contrast"]{
+    --line: #8F7A5C;
+    --ink-soft: #56493C;
+    --sky-ink: #1F5167;
+    --sun-ink: #684400;
+    --coral: #A03416;
+    --coral-deep: #872D14;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 12% 8%, #F8ECD2 0%, transparent 45%),
+      radial-gradient(circle at 90% 85%, #F0E4C8 0%, transparent 40%),
+      var(--paper);
+    font-family:'M PLUS Rounded 1c','Zen Maru Gothic',sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding:20px 14px 60px;
+  }
+  ruby rt{ font-size:0.6em; color:var(--ink-soft); }
+
+  /* キーボードで えらんだ ときの わく(マウス・指で おしたときは 出ない) */
+  button:focus-visible, a:focus-visible, select:focus-visible, [role="button"]:focus-visible, .opt:focus-visible{ outline:3px solid var(--forest-deep); outline-offset:2px; }
+
+  /* 小さい ボタンは 見た目を そのままに、押せる はんいを 44px 四方に 広げる */
+  .chk,.sc-chk,.task-link,.task-del,.edit-btn,.month-nav-btn,.draw-color,.stepper button,.sc-step-icons button,.sc-tool,.graph-row button,.wiz-chip button,.wiz-updown button,.p-close{ position:relative; }
+  .chk::after,.sc-chk::after,.task-link::after,.task-del::after,.edit-btn::after,.month-nav-btn::after,.photo-remove::after,.draw-color::after,.stepper button::after,.sc-step-icons button::after,.sc-tool::after,.graph-row button::after,.wiz-chip button::after,.p-close::after{ content:''; position:absolute; left:50%; top:50%; width:var(--tap-min); height:var(--tap-min); transform:translate(-50%,-50%); }
+  .draw-color::after{ width:36px; height:36px; }
+  .wiz-updown{ gap:4px; }
+  .wiz-updown button{ width:32px; height:26px; }
+
+  /* 「見やすい いろ」の 切りかえボタン(shared.js が 左下に 出す) */
+  .contrast-toggle{ position:fixed; left:12px; bottom:12px; z-index:40; min-height:var(--tap-min); padding:0 14px; border:2px solid var(--line); border-radius:var(--radius-pill); background:#fff; color:var(--ink); font-family:inherit; font-weight:800; font-size:var(--text-xs); box-shadow:0 4px 10px rgba(43,33,24,.12); cursor:pointer; }
+  .contrast-toggle[aria-pressed="true"]{ border-color:var(--forest-deep); }
+
+  /* 端末で「動きを へらす」に して いる ときは、うごきを 止める */
+  @media (prefers-reduced-motion: reduce){
+    *, *::before, *::after{ transition:none !important; animation:none !important; scroll-behavior:auto !important; }
+  }
+
+  /* いんさつ(レポート・一覧の 紙だし用) */
+  @media print{
+    body{ background:#fff; padding:0; display:block; }
+    #app{ max-width:none !important; }
+    button, .tabbar, .footer-links, .sc-toast, .add-task-row, .draft-actions{ display:none !important; }
+    .phase-card, .detail-block, .entry-card, .roster-row, .sc-lane{ break-inside:avoid; }
+    *{ box-shadow:none !important; }
+  }

@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>けいかく画面 見直し案</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap');
+:root{
+  --paper:#FBF3E2; --paper-deep:#F3E7CE; --surface:#fff; --line:#E4D5B8;
+  --ink:#2B2118; --ink-soft:#6B5B4A; --forest:#1F5D50; --forest-deep:#164A40;
+  --sky:#3E8FB0; --sky-ink:#2A6E8B; --sun:#F4A93B; --sun-ink:#8A5A00; --sun-ink-deep:#4A2E00;
+  --coral:#D4451D; --coral-deep:#B03B1A; --coral-tint:#FBE4DC;
+  --tint-warm:#FDEFD9; --tint-green:#E4F2ED; --tint-blue:#E4EEF4;
+  /* 見直し案の 文字の 段階:1画面で つかうのは 4つまで */
+  --t-title:24px;   /* その画面で いちばん 大事な こと(1つだけ) */
+  --t-head:18px;    /* まとまりの 見出し */
+  --t-body:16px;    /* ふつうの 文 */
+  --t-meta:13px;    /* 日付・ばしょ・かず */
+  --r-sm:8px; --r-md:12px; --r-lg:18px; --r-pill:999px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:#d9d2c3;font-family:'M PLUS Rounded 1c',sans-serif;color:var(--ink);}
+
+/* ---- モックの まわり(アプリの 外) ---- */
+.chrome{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px;background:#2B2118;color:#fff;font-size:13px;position:sticky;top:0;z-index:20}
+.chrome b{font-size:15px;margin-right:8px}
+.chrome button{font:inherit;font-weight:700;border:1.5px solid #ffffff55;background:transparent;color:#fff;border-radius:999px;padding:6px 12px;cursor:pointer}
+.chrome button[aria-pressed="true"]{background:#fff;color:#2B2118}
+.stage{display:flex;justify-content:center;padding:24px 16px 60px;overflow-x:auto}
+.device{background:var(--paper);border-radius:22px;box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden;flex-shrink:0;position:relative;
+  background-image:radial-gradient(circle at 12% 8%,#F8ECD2 0%,transparent 45%),radial-gradient(circle at 90% 85%,#F0E4C8 0%,transparent 40%)}
+.device.portrait{width:800px;height:1280px}
+.device.landscape{width:1280px;height:800px}
+.screen{height:100%;overflow-y:auto;position:relative}
+
+/* ---- アプリ ---- */
+.topbar{display:flex;align-items:center;gap:12px;padding:14px 24px;position:sticky;top:0;background:rgba(251,243,226,.94);backdrop-filter:blur(6px);z-index:5;border-bottom:1px solid #e9dcc2}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;color:var(--forest-deep)}
+.tabs{display:flex;gap:4px;background:var(--paper-deep);border-radius:var(--r-pill);padding:4px;margin-left:auto}
+.tab{border:none;background:none;font:inherit;font-size:var(--t-body);font-weight:700;color:var(--ink-soft);padding:10px 18px;border-radius:var(--r-pill);cursor:pointer;min-height:44px}
+.tab.on{background:#fff;color:var(--forest-deep);box-shadow:0 2px 6px rgba(43,33,24,.08)}
+.menu{border:none;background:none;font-size:22px;width:44px;height:44px;border-radius:50%;cursor:pointer;color:var(--ink-soft)}
+
+.wrap{max-width:720px;margin:0 auto;padding:20px 24px 120px}
+.layout{display:block}
+.landscape .wrap{max-width:none;padding:20px 28px 40px}
+.landscape .layout{display:grid;grid-template-columns:360px 1fr;gap:24px;align-items:start}
+.landscape .side{position:sticky;top:90px}
+
+/* ゴール(画面の 見出し) */
+.goal-label{font-size:var(--t-meta);font-weight:700;color:var(--ink-soft);display:flex;align-items:center;gap:6px}
+.goal{font-size:var(--t-title);font-weight:800;line-height:1.45;color:var(--forest-deep);margin:4px 0 12px}
+.progress{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.bar{flex:1;height:10px;background:var(--paper-deep);border-radius:var(--r-pill);overflow:hidden}
+.bar i{display:block;height:100%;width:25%;background:var(--forest);border-radius:inherit}
+.progress span{font-size:var(--t-meta);font-weight:700;color:var(--ink-soft);white-space:nowrap}
+.progress b{font-size:var(--t-body);color:var(--forest-deep)}
+
+/* つぎに やること(いちばん 目立つ) */
+.next{background:#fff;border:3px solid var(--sun);border-radius:var(--r-lg);padding:20px 22px;margin-bottom:28px;box-shadow:0 8px 20px rgba(138,90,0,.10)}
+.next .lbl{font-size:var(--t-meta);font-weight:800;color:var(--sun-ink);letter-spacing:.04em}
+.next .what{font-size:22px;font-weight:800;line-height:1.45;margin:6px 0 4px}
+.next .where{font-size:var(--t-meta);font-weight:700;color:var(--ink-soft);margin-bottom:16px;display:flex;align-items:center;gap:6px}
+.lane-chip{display:inline-flex;align-items:center;gap:4px;background:var(--tint-green);color:var(--forest-deep);border-radius:var(--r-pill);padding:2px 10px 2px 4px;font-weight:800}
+.lane-chip .n{width:20px;height:20px;border-radius:50%;background:var(--forest);color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+.actions{display:flex;gap:10px}
+.btn{font:inherit;font-weight:800;font-size:var(--t-body);border-radius:var(--r-pill);min-height:52px;padding:0 22px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.primary{flex:1;background:var(--coral);color:#fff;border:none;box-shadow:0 5px 0 var(--coral-deep)}
+.btn.primary:active{transform:translateY(3px);box-shadow:0 2px 0 var(--coral-deep)}
+.btn.ghost{background:#fff;border:2px solid var(--forest);color:var(--forest-deep)}
+
+/* セクションの 見出し */
+.sec{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 12px}
+.sec h2{margin:0;font-size:var(--t-head);font-weight:800;color:var(--ink)}
+.sec .link{font:inherit;font-size:var(--t-meta);font-weight:700;color:var(--sky-ink);background:none;border:none;cursor:pointer;min-height:44px}
+
+/* ステップチャート */
+.chart-goal{background:var(--forest);color:#fff;border-radius:var(--r-md);padding:10px 16px;font-size:var(--t-meta);font-weight:700;text-align:center;margin-bottom:4px}
+.down{text-align:center;color:var(--ink-soft);font-size:18px;line-height:1;margin:2px 0 8px}
+.lanes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.lane{background:rgba(255,255,255,.55);border:2px solid var(--line);border-radius:var(--r-lg);padding:12px 10px}
+.lane-head{display:flex;align-items:center;gap:8px;margin:0 2px 12px}
+.lane-head .n{width:28px;height:28px;border-radius:50%;background:var(--forest);color:#fff;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.lane-head h3{margin:0;font-size:17px;font-weight:800;line-height:1.3;color:var(--forest-deep)}
+.lane-head .count{margin-left:auto;font-size:var(--t-meta);font-weight:700;color:var(--ink-soft);white-space:nowrap}
+.steps{list-style:none;margin:0;padding:0;position:relative}
+.steps::before{content:"";position:absolute;left:21px;top:20px;bottom:20px;width:2px;background:var(--line)}
+.step{position:relative;display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;background:none;border:2px solid transparent;border-radius:var(--r-md);padding:8px 8px;margin-bottom:4px;cursor:pointer;min-height:48px;color:var(--ink)}
+.step:hover{background:#fff}
+.dot{width:28px;height:28px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;background:#fff;border:2.5px solid var(--line);color:transparent;position:relative;z-index:1}
+.step .txt{font-size:15px;font-weight:600;line-height:1.4}
+.step .due{display:block;font-size:12px;font-weight:700;color:var(--coral-deep);margin-top:2px}
+.step.done .dot{background:var(--forest);border-color:var(--forest);color:#fff}
+.step.done .txt{color:var(--ink-soft);font-weight:500}
+.step.now{background:#fff;border-color:var(--sun);box-shadow:0 4px 12px rgba(138,90,0,.12)}
+.step.now .dot{border-color:var(--sun);background:var(--tint-warm)}
+.step.now .txt{font-weight:800}
+.step.now .tag{display:block;font-size:12px;font-weight:800;color:var(--sun-ink);margin-top:2px}
+.add{display:flex;align-items:center;gap:10px;width:100%;font:inherit;font-size:var(--t-meta);font-weight:700;color:var(--ink-soft);background:none;border:none;padding:8px;cursor:pointer;min-height:44px}
+.add .dot{border-style:dashed;color:var(--ink-soft)}
+.join{display:flex;justify-content:center;margin:6px 0}
+.join svg{display:block}
+.final{display:flex;align-items:center;gap:12px;background:var(--sun);border-radius:var(--r-lg);padding:14px 18px;font-size:17px;font-weight:800;color:var(--ink);margin-bottom:12px;border:none;width:100%;font-family:inherit;text-align:left;cursor:pointer;min-height:56px}
+.final .dot{border-color:var(--ink);background:rgba(255,255,255,.7)}
+.loop{display:flex;align-items:center;gap:10px;border:2px dashed var(--sky);border-radius:var(--r-lg);padding:12px 16px;color:var(--sky-ink);font-size:var(--t-meta);font-weight:700;background:var(--tint-blue);margin-bottom:28px}
+.loop b{color:var(--forest-deep);font-size:15px}
+
+/* たたんで おく もの */
+details.more{background:#fff;border:2px solid var(--line);border-radius:var(--r-lg);margin-bottom:12px}
+details.more summary{list-style:none;display:flex;align-items:center;gap:10px;padding:14px 18px;font-size:var(--t-body);font-weight:700;cursor:pointer;min-height:52px}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary .c{margin-left:auto;font-size:var(--t-meta);color:var(--ink-soft)}
+details.more summary::after{content:"▾";color:var(--ink-soft)}
+details.more[open] summary::after{content:"▴"}
+.task{display:flex;align-items:center;gap:12px;padding:10px 18px;border-top:1px dashed var(--line);font-size:15px;font-weight:500}
+.task .dot{width:24px;height:24px}
+.task.done .dot{background:var(--forest);border-color:var(--forest);color:#fff}
+.task.done span{color:var(--ink-soft)}
+
+/* 横向き:左の パネル */
+.mini-week{background:#fff;border:2px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;margin-bottom:12px}
+.mini-week .h{font-size:var(--t-meta);font-weight:800;color:var(--ink-soft);margin-bottom:10px}
+.days{display:flex;justify-content:space-between}
+.day{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--ink-soft)}
+.day i{width:30px;height:30px;border-radius:50%;background:var(--paper-deep);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13px;font-weight:800}
+.day i.on{background:var(--forest);color:#fff}
+.day i.today{background:#fff;border:2.5px solid var(--coral);color:var(--coral-deep)}
+.only-landscape{display:none}
+.landscape .only-landscape{display:block}
+
+/* ステップを タップしたときの シート */
+.scrim{position:absolute;inset:0;background:rgba(43,33,24,.35);display:none;z-index:30}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:24px 24px 0 0;padding:20px 24px 28px;transform:translateY(100%);transition:transform .25s;z-index:31;max-width:720px;margin:0 auto}
+.landscape .sheet{left:50%;right:auto;top:50%;bottom:auto;width:460px;margin:0;border-radius:24px;transform:translate(-50%,-46%);opacity:0;pointer-events:none;transition:opacity .2s, transform .2s}
+.open .scrim{display:block}
+.open .sheet{transform:none}
+.open .landscape .sheet{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}
+.sheet .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 16px}
+.landscape .sheet .grab{display:none}
+.sheet .where{font-size:var(--t-meta);font-weight:700;color:var(--ink-soft)}
+.sheet h4{font-size:22px;font-weight:800;margin:6px 0 18px;line-height:1.4}
+.sheet .row{display:flex;gap:10px;margin-bottom:10px}
+.sheet .row .btn{flex:1}
+.sheet .quiet{display:flex;gap:10px;border-top:1px solid var(--line);padding-top:14px;margin-top:6px}
+.sheet .quiet button{flex:1;font:inherit;font-size:15px;font-weight:700;background:var(--paper-deep);border:none;border-radius:var(--r-pill);min-height:48px;cursor:pointer;color:var(--ink)}
+.sheet .quiet .del{color:var(--coral-deep)}
+
+/* 見直しポイントの 目じるし */
+.pin{display:none}
+.show-pins .pin{display:inline-flex;position:absolute;width:26px;height:26px;border-radius:50%;background:#7a3cff;color:#fff;font-size:13px;font-weight:800;align-items:center;justify-content:center;z-index:15;box-shadow:0 0 0 3px #fff;font-family:system-ui}
+.rel{position:relative}
+.notes{max-width:1280px;margin:0 auto;padding:0 16px 60px;color:#2B2118;font-size:15px;line-height:1.7}
+.notes h2{font-size:20px}
+.notes ol{padding-left:0;list-style:none;counter-reset:n}
+.notes li{counter-increment:n;display:flex;gap:12px;margin-bottom:10px;background:#fff;border-radius:12px;padding:12px 16px}
+.notes li::before{content:counter(n);flex-shrink:0;width:26px;height:26px;border-radius:50%;background:#7a3cff;color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;font-family:system-ui}
+</style>
+</head>
+<body>
+<div class="chrome">
+  <b>けいかく画面 見直し案(モック)</b>
+  <button id="vPortrait" aria-pressed="true">タブレット たて</button>
+  <button id="vLandscape" aria-pressed="false">キーボード つき(よこ)</button>
+  <button id="vPins" aria-pressed="true">見直しポイントを 表示</button>
+  <span style="opacity:.75">ステップを タップすると、そうさの シートが 出ます</span>
+</div>
+
+<div class="stage show-pins" id="stage">
+<div class="device portrait" id="device">
+<div class="screen" id="screen">
+  <header class="topbar rel">
+    <div class="brand"><svg width="30" height="30" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="54" r="34" fill="#1F5D50"/><circle cx="50" cy="54" r="27" fill="#FBF3E2"/><circle cx="50" cy="18" r="5" fill="#F4A93B"/><rect x="48" y="20" width="4" height="12" rx="2" fill="#1F5D50"/><circle cx="39" cy="52" r="6" fill="#2B2118"/><circle cx="61" cy="52" r="6" fill="#2B2118"/><circle cx="37" cy="50" r="2" fill="#fff"/><circle cx="59" cy="50" r="2" fill="#fff"/><path d="M40 64 Q50 72 60 64" stroke="#E2542D" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="14" y="48" width="8" height="16" rx="4" fill="#3E8FB0"/><rect x="78" y="48" width="8" height="16" rx="4" fill="#3E8FB0"/></svg>My たんきゅう</div>
+    <nav class="tabs rel"><span class="pin" style="left:-12px;top:-10px">1</span>
+      <button class="tab on">🪜 けいかく</button><button class="tab">📔 きろく</button><button class="tab">📣 はっぴょう</button>
+    </nav>
+    <button class="menu" aria-label="メニュー" title="ゴールを なおす・けいかくを 作りなおす・見やすい いろ">⋯</button>
+  </header>
+
+  <div class="wrap">
+  <div class="layout">
+    <div class="side">
+      <div class="rel"><span class="pin" style="left:-14px;top:-4px">2</span>
+        <div class="goal-label">🎯 ゴール <button class="link" style="font:inherit;font-size:13px;color:var(--sky-ink);background:none;border:none;cursor:pointer;margin-left:auto">✏️ なおす</button></div>
+        <div class="goal">しょうてんがいの ねだんの ひみつを しらべて、町の 人たちに つたえよう</div>
+        <div class="progress"><div class="bar"><i></i></div><span><b>4</b> / 16 ステップ できた</span></div>
+      </div>
+
+      <section class="next rel"><span class="pin" style="left:-14px;top:-14px">3</span>
+        <div class="lbl">★ つぎに やること</div>
+        <div class="what">もくてきに 合うか 分ける</div>
+        <div class="where"><span class="lane-chip"><span class="n">1</span>お店の しゅるい</span> の 3ばんめ</div>
+        <div class="actions"><button class="btn primary">📝 きろくする</button><button class="btn ghost">✓ できた</button></div>
+      </section>
+
+      <div class="mini-week only-landscape">
+        <div class="h">🗓️ この 1しゅうかん</div>
+        <div class="days"><div class="day">日<i>7</i></div><div class="day">月<i class="on">✓</i></div><div class="day">火<i>9</i></div><div class="day">水<i class="on">✓</i></div><div class="day">木<i class="on">✓</i></div><div class="day">金<i class="today">13</i></div><div class="day">土<i>14</i></div></div>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="sec rel"><span class="pin" style="left:-14px;top:-6px">4</span><h2>🪜 ステップチャート</h2><button class="link">⠿ ならべかえ</button></div>
+      <div class="chart-goal">🎯 しょうてんがいの ねだんの ひみつ</div>
+      <div class="down">↓</div>
+      <div class="lanes rel"><span class="pin" style="left:-14px;top:40px">5</span>
+        <div class="lane">
+          <div class="lane-head"><span class="n">1</span><h3>お店の しゅるい</h3><span class="count">2/5</span></div>
+          <ul class="steps">
+            <li><button class="step done" data-s="しらべ方を 考える"><span class="dot">✓</span><span class="txt">しらべ方を 考える</span></button></li>
+            <li><button class="step done" data-s="しらべる"><span class="dot">✓</span><span class="txt">しらべる</span></button></li>
+            <li><button class="step now" data-s="もくてきに 合うか 分ける"><span class="dot"></span><span class="txt">もくてきに 合うか 分ける<span class="tag">★ つぎ</span></span></button></li>
+            <li><button class="step" data-s="くらべて 自分の 考えを もつ"><span class="dot"></span><span class="txt">くらべて 自分の 考えを もつ</span></button></li>
+            <li><button class="step" data-s="まとめる"><span class="dot"></span><span class="txt">まとめる</span></button></li>
+          </ul>
+          <button class="add"><span class="dot">＋</span>ステップを ふやす</button>
+        </div>
+        <div class="lane">
+          <div class="lane-head"><span class="n">2</span><h3>ねだんの きまり方</h3><span class="count">0/5</span></div>
+          <ul class="steps">
+            <li><button class="step" data-s="しらべ方を 考える"><span class="dot"></span><span class="txt">しらべ方を 考える<span class="due">11/27 まで</span></span></button></li>
+            <li><button class="step" data-s="しらべる"><span class="dot"></span><span class="txt">しらべる</span></button></li>
+            <li><button class="step" data-s="もくてきに 合うか 分ける"><span class="dot"></span><span class="txt">もくてきに 合うか 分ける</span></button></li>
+            <li><button class="step" data-s="くらべて 自分の 考えを もつ"><span class="dot"></span><span class="txt">くらべて 自分の 考えを もつ</span></button></li>
+            <li><button class="step" data-s="まとめる"><span class="dot"></span><span class="txt">まとめる</span></button></li>
+          </ul>
+          <button class="add"><span class="dot">＋</span>ステップを ふやす</button>
+        </div>
+        <div class="lane">
+          <div class="lane-head"><span class="n">3</span><h3>町の 人の こえ</h3><span class="count">0/5</span></div>
+          <ul class="steps">
+            <li><button class="step" data-s="しらべ方を 考える"><span class="dot"></span><span class="txt">しらべ方を 考える</span></button></li>
+            <li><button class="step" data-s="しらべる"><span class="dot"></span><span class="txt">しらべる</span></button></li>
+            <li><button class="step" data-s="もくてきに 合うか 分ける"><span class="dot"></span><span class="txt">もくてきに 合うか 分ける</span></button></li>
+            <li><button class="step" data-s="くらべて 自分の 考えを もつ"><span class="dot"></span><span class="txt">くらべて 自分の 考えを もつ</span></button></li>
+            <li><button class="step" data-s="まとめる"><span class="dot"></span><span class="txt">まとめる</span></button></li>
+          </ul>
+          <button class="add"><span class="dot">＋</span>ステップを ふやす</button>
+        </div>
+      </div>
+      <div class="join"><svg width="240" height="34" viewBox="0 0 240 34" aria-hidden="true"><path d="M20 0 V10 Q20 18 40 18 H200 Q220 18 220 10 V0 M120 0 V30" stroke="#E4D5B8" stroke-width="3" fill="none"/><path d="M113 24 L120 32 L127 24" stroke="#E4D5B8" stroke-width="3" fill="none" stroke-linecap="round"/></svg></div>
+      <button class="final rel" data-s="3つを まとめて はっぴょうする"><span class="pin" style="left:-14px;top:-12px">6</span><span class="dot"></span>📣 3つを まとめて はっぴょうする</button>
+      <div class="loop">🔁 <span><b>あたらしい かだい</b><br>まとめが おわったら、ここで つぎの ぎもんを 書こう</span></div>
+
+      <div class="rel"><span class="pin" style="left:-14px;top:-6px">7</span>
+      <details class="more"><summary>🧷 そのほかの タスク <span class="c">8こ(5こ できた)</span></summary>
+        <div class="task done"><span class="dot">✓</span><span>たんきゅうテーマを きめる</span></div>
+        <div class="task done"><span class="dot">✓</span><span>しょうてんがいで ねだんを しらべる</span></div>
+        <div class="task"><span class="dot"></span><span>お店の人に インタビューする</span></div>
+        <div class="task"><span class="dot"></span><span>しらべた ねだんを ひょうに まとめる</span></div>
+      </details>
+      <details class="more"><summary>📚 これまでの ステップチャート <span class="c">0こ</span></summary></details>
+      </div>
+    </div>
+  </div>
+  </div>
+</div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="ステップの そうさ">
+  <div class="grab"></div>
+  <div class="where"><span class="lane-chip"><span class="n">1</span>お店の しゅるい</span></div>
+  <h4 id="sheetTitle">もくてきに 合うか 分ける</h4>
+  <div class="row"><button class="btn primary">📝 この ステップを きろくする</button></div>
+  <div class="row"><button class="btn ghost">✓ できた</button></div>
+  <div class="quiet"><button>✏️ ことばを なおす</button><button>📅 きげん</button><button class="del">🗑️ けす</button></div>
+</div>
+</div>
+</div>
+
+<div class="notes">
+  <h2>見直しポイント</h2>
+  <ol>
+    <li><div><b>いちばん 上は「どの 画面か」だけ。</b>タブを 上の バーに まとめ、大きく(16px・押せる 高さ 44px)した。テーマカード・「ゴールから けいかくを 作る」・見やすい いろ・デモリセットは「⋯」メニューへ。</div></li>
+    <li><div><b>ゴールを 画面の 見出しに。</b>24px で 1つだけ 大きく 出し、すすみぐあいは「4 / 16 ステップ できた」と かずで 添える(%より 子どもに わかりやすい)。</div></li>
+    <li><div><b>「つぎに やること」が 主役。</b>文字 22px・ボタン 2つ(📝 きろくする/✓ できた)だけ。どの レーンの 何ばんめかを 色つきの チップで しめす。</div></li>
+    <li><div><b>文字の 大きさは 4だん かい だけ。</b>見出し 24 / まとまり 18 / ふつう 16 / 日付など 13。太さも ふつうの 文は 600 まで に おさえ、見出しだけ 800。</div></li>
+    <li><div><b>ステップの 文から トピック名を けずる。</b>「お店の しゅるいの、しらべ方を 考える(インタビュー…)」→「しらべ方を 考える」。トピック名は レーンの 見出しに 1回だけ。✏️✕ は 出さず、タップしたら 下から シートが 出る。できた ステップは うすく、「つぎ」だけ 太く 枠で かこむ。</div></li>
+    <li><div><b>合流と まとめを 形で しめす。</b>3本の 線が 1本に なる 図で「ぜんぶ あわせて」を 文字なしで つたえる。「あたらしい かだい」は まとめが おわるまで 小さく 予告だけ。</div></li>
+    <li><div><b>あまり つかわない ものは たたむ。</b>そのほかの タスク(8こ)と これまでの ステップチャートは、ひらいた ときだけ 中身が 出る。</div></li>
+  </ol>
+  <p>キーボード つき(よこ)では、左に ゴール・つぎに やること・1しゅうかん、右に ステップチャートを ならべ、スクロール なしで 全体が 見える。</p>
+</div>
+
+<script>
+const device=document.getElementById('device'), stage=document.getElementById('stage'), screen=document.getElementById('screen');
+const vP=document.getElementById('vPortrait'), vL=document.getElementById('vLandscape'), vPins=document.getElementById('vPins');
+function setView(l){ device.className='device '+(l?'landscape':'portrait'); vP.setAttribute('aria-pressed',!l); vL.setAttribute('aria-pressed',l); }
+vP.onclick=()=>setView(false); vL.onclick=()=>setView(true);
+vPins.onclick=()=>{ const on=stage.classList.toggle('show-pins'); vPins.setAttribute('aria-pressed',on); };
+const sheetHost=stage;
+document.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{ document.getElementById('sheetTitle').textContent=b.dataset.s; sheetHost.classList.add('open'); }));
+document.getElementById('scrim').onclick=()=>sheetHost.classList.remove('open');
+document.querySelectorAll('.sheet .btn, .sheet .quiet button').forEach(b=>b.addEventListener('click',()=>sheetHost.classList.remove('open')));
+</script>
+</body>
+</html>

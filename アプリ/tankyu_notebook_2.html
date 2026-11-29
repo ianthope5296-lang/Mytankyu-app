@@ -1,0 +1,3155 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>けいかく & たんけんノート</title>
+<style>
+  /* ==== 共通スタイル ここから(共通スタイル/shared.css から 自動で うめこみ。ここは 直接 なおさない) ==== */
+  @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap');
+
+  /* 3つのアプリ(ノート・テーマさがし・先生用ビュー)で 共通の スタイル。
+     値は デザインシステム「My たんきゅう」の tokens.json と 同じ。 */
+  :root{
+    /* 紙と 文字 */
+    --paper: #FBF3E2;
+    --paper-deep: #F3E7CE;
+    --ink: #2B2118;
+    --ink-soft: #6B5B4A;
+    --line: #E4D5B8;
+    /* ブランドの 色 */
+    --forest: #1F5D50;
+    --forest-deep: #164A40;
+    --sky: #3E8FB0;        /* わく線・ぬりつぶし用。文字には つかわない */
+    --sky-ink: #2A6E8B;    /* 青い 文字 */
+    --sun: #F4A93B;
+    --sun-ink: #8A5A00;      /* うすい だいだい色の 上の 文字 */
+    --sun-ink-deep: #4A2E00; /* --sun の 上の 文字 */
+    --coral: #D4451D;
+    --coral-deep: #B03B1A; /* コーラル色の 文字・エラー */
+    /* カードの うすい色(グループ分け用。この じゅんばんで つかう) */
+    --tint-warm: #FDEFD9;
+    --tint-green: #E4F2ED;
+    --tint-blue: #E4EEF4;
+
+    /* 文字の 大きさは この 5だんかい だけ(絵文字・大きな数字は のぞく) */
+    --t-title: 24px;    /* 画面の 見出し(ゴール・しつもんなど。1画面に 1つ) */
+    --t-lead: 22px;     /* 主役の 文(つぎに やること) */
+    --t-head: 18px;     /* まとまりの 見出し・レーンの 名前 */
+    --t-body: 16px;     /* ふつうの 文・ボタン・入力らん */
+    --t-meta: 13px;     /* 日付・かず・タグ・ヒント */
+
+    /* 前の 名前(まだ 見直していない 画面で つかっている)。5だんかいに 読みかえる */
+    --text-xs: var(--t-meta);
+    --text-sm: var(--t-body);
+    --text-md: var(--t-body);
+    --text-lg: var(--t-lead);
+    --text-xl: var(--t-title);
+    --text-2xl: var(--t-title);
+    --text-3xl: var(--t-title);
+
+    /* 角の まるみの 段階 */
+    --radius-sm: 8px;    /* 小さい ボタン・チェック */
+    --radius-md: 12px;   /* 入力らん・ボタン・カードの 中の 箱 */
+    --radius-lg: 18px;   /* カード */
+    --radius-xl: 24px;   /* さいしょの 画面などの 大きな カード */
+    --radius-pill: 999px;/* まるい ボタン・タグ */
+
+    --tap-min: 44px;    /* 押せる はんいの いちばん 小さい 大きさ */
+  }
+  /* 見やすい いろ(高コントラスト)。文字は 7:1 以上、わく線は 3:1 以上 */
+  [data-theme="contrast"]{
+    --line: #8F7A5C;
+    --ink-soft: #56493C;
+    --sky-ink: #1F5167;
+    --sun-ink: #684400;
+    --coral: #A03416;
+    --coral-deep: #872D14;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 12% 8%, #F8ECD2 0%, transparent 45%),
+      radial-gradient(circle at 90% 85%, #F0E4C8 0%, transparent 40%),
+      var(--paper);
+    font-family:'M PLUS Rounded 1c','Zen Maru Gothic',sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding:20px 14px 60px;
+  }
+  ruby rt{ font-size:0.6em; color:var(--ink-soft); }
+
+  /* キーボードで えらんだ ときの わく(マウス・指で おしたときは 出ない) */
+  button:focus-visible, a:focus-visible, select:focus-visible, [role="button"]:focus-visible, .opt:focus-visible{ outline:3px solid var(--forest-deep); outline-offset:2px; }
+
+  /* 小さい ボタンは 見た目を そのままに、押せる はんいを 44px 四方に 広げる */
+  .chk,.sc-chk,.task-link,.task-del,.edit-btn,.month-nav-btn,.draw-color,.stepper button,.sc-step-icons button,.sc-tool,.graph-row button,.wiz-chip button,.wiz-updown button,.p-close{ position:relative; }
+  .chk::after,.sc-chk::after,.task-link::after,.task-del::after,.edit-btn::after,.month-nav-btn::after,.photo-remove::after,.draw-color::after,.stepper button::after,.sc-step-icons button::after,.sc-tool::after,.graph-row button::after,.wiz-chip button::after,.p-close::after{ content:''; position:absolute; left:50%; top:50%; width:var(--tap-min); height:var(--tap-min); transform:translate(-50%,-50%); }
+  .draw-color::after{ width:36px; height:36px; }
+  .wiz-updown{ gap:4px; }
+  .wiz-updown button{ width:32px; height:26px; }
+
+  /* 「見やすい いろ」の 切りかえボタン(shared.js が 左下に 出す) */
+  .contrast-toggle{ position:fixed; left:12px; bottom:12px; z-index:40; min-height:var(--tap-min); padding:0 14px; border:2px solid var(--line); border-radius:var(--radius-pill); background:#fff; color:var(--ink); font-family:inherit; font-weight:800; font-size:var(--text-xs); box-shadow:0 4px 10px rgba(43,33,24,.12); cursor:pointer; }
+  .contrast-toggle[aria-pressed="true"]{ border-color:var(--forest-deep); }
+
+  /* 端末で「動きを へらす」に して いる ときは、うごきを 止める */
+  @media (prefers-reduced-motion: reduce){
+    *, *::before, *::after{ transition:none !important; animation:none !important; scroll-behavior:auto !important; }
+  }
+
+  /* いんさつ(レポート・一覧の 紙だし用) */
+  @media print{
+    body{ background:#fff; padding:0; display:block; }
+    #app{ max-width:none !important; }
+    button, .tabbar, .footer-links, .sc-toast, .add-task-row, .draft-actions{ display:none !important; }
+    .phase-card, .detail-block, .entry-card, .roster-row, .sc-lane{ break-inside:avoid; }
+    *{ box-shadow:none !important; }
+  }
+/* ==== 共通スタイル ここまで ==== */
+  #app{ width:100%; max-width:560px; }
+
+  .brandbar{ display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+  .brandbar .badge{ background:var(--forest); color:#fff; font-weight:800; font-size:var(--text-sm); padding:6px 12px; border-radius:var(--radius-pill); }
+  .brandbar .sub{ font-size:var(--text-xs); color:var(--ink-soft); font-weight:500; margin-left:auto; }
+  .back-btn{ background:none; border:none; font-size:var(--text-sm); font-weight:800; color:var(--forest-deep); cursor:pointer; padding:6px 0 12px; display:flex; align-items:center; gap:4px; }
+
+  .tabbar{ display:flex; background:var(--paper-deep); border-radius:var(--radius-md); padding:4px; margin-bottom:16px; gap:4px; }
+  .tabbtn{ flex:1; border:none; background:none; padding:10px 6px; border-radius:var(--radius-md); font-weight:800; font-size:var(--text-sm); color:var(--ink-soft); cursor:pointer; }
+  .tabbtn.active{ background:#fff; color:var(--forest-deep); box-shadow:0 2px 6px rgba(43,33,24,.08); }
+
+  .theme-card{ background:#fff; border:2px solid var(--line); border-radius:var(--radius-lg); padding:14px 16px; margin-bottom:14px; display:flex; align-items:center; gap:10px; }
+  .theme-card .ticon{ font-size:22px; flex-shrink:0; }
+  .theme-card .tbody{ flex:1; min-width:0; }
+  .theme-card .tlabel{ font-size:var(--text-xs); font-weight:800; color:var(--sky-ink); margin-bottom:2px; }
+  .theme-card .ttext{ font-size:var(--text-sm); font-weight:700; line-height:1.5; }
+  .theme-card .edit-btn{ background:var(--paper-deep); border:none; border-radius:var(--radius-md); width:32px; height:32px; font-size:var(--text-sm); cursor:pointer; flex-shrink:0; }
+  .theme-edit-row{ display:flex; gap:8px; margin-top:8px; }
+  .theme-input{ flex:1; border:2px solid var(--line); border-radius:var(--radius-md); padding:8px 10px; font-family:inherit; font-size:var(--text-sm); font-weight:600; }
+  .mini-btn{ background:var(--forest); color:#fff; border:none; border-radius:var(--radius-md); padding:8px 14px; font-weight:800; font-size:var(--text-xs); cursor:pointer; white-space:nowrap; }
+
+  .stats-row{ display:flex; gap:10px; margin-bottom:14px; }
+  .stat-card{ flex:1; background:#fff; border:2px solid var(--line); border-radius:var(--radius-lg); padding:12px 10px; text-align:center; }
+  .stat-card .num{ font-size:22px; font-weight:900; color:var(--forest-deep); line-height:1.1; }
+  .stat-card .lbl{ font-size:var(--text-xs); font-weight:700; color:var(--ink-soft); margin-top:2px; }
+
+  .cal-wrap{ background:#fff; border:2px solid var(--line); border-radius:var(--radius-lg); padding:14px 12px; margin-bottom:16px; }
+  .cal-label{ font-size:var(--text-xs); font-weight:800; color:var(--ink-soft); margin-bottom:10px; }
+  .cal-row{ display:flex; justify-content:space-between; gap:4px; }
+  .cal-day{ display:flex; flex-direction:column; align-items:center; gap:5px; flex:1; }
+  .cal-wd{ font-size:var(--text-xs); color:var(--ink-soft); font-weight:700; }
+  .cal-dot{ width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:var(--text-xs); font-weight:800; border:2px solid var(--line); color:var(--ink-soft); background:var(--paper-deep); }
+  .cal-dot.filled{ background:var(--forest); border-color:var(--forest); color:#fff; }
+  .cal-dot.today{ border-color:var(--coral); box-shadow:0 0 0 3px rgba(226,84,45,.15); }
+
+  .cta{ display:flex; align-items:center; justify-content:center; gap:8px; background:var(--coral); color:#fff; font-weight:800; font-size:var(--text-md); padding:15px 20px; border:none; border-radius:var(--radius-pill); cursor:pointer; box-shadow:0 6px 0 var(--coral-deep); width:100%; transition:transform .1s, box-shadow .1s; }
+  .cta:active{ transform:translateY(4px); box-shadow:0 2px 0 var(--coral-deep); }
+  .cta.done{ background:#fff; color:var(--forest-deep); border:2.5px solid var(--forest); box-shadow:none; }
+  .cta.secondary{ background:#fff; color:var(--forest-deep); border:2.5px solid var(--forest); box-shadow:none; margin-top:10px; }
+  .cta.ghost{ background:var(--paper-deep); color:var(--ink); box-shadow:none; }
+
+  .section-title{ font-size:var(--text-sm); font-weight:800; color:var(--ink-soft); margin:20px 0 10px; display:flex; align-items:center; gap:6px; }
+
+  .progress-wrap{ background:#fff; border:2px solid var(--line); border-radius:var(--radius-lg); padding:16px; margin-bottom:16px; }
+  .progress-top{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; }
+  .progress-top .pt-label{ font-size:var(--text-sm); font-weight:800; color:var(--ink-soft); }
+  .progress-top .pt-pct{ font-size:var(--text-xl); font-weight:900; color:var(--forest-deep); }
+  .progress-bar-bg{ height:10px; background:var(--paper-deep); border-radius:var(--radius-pill); overflow:hidden; }
+  .progress-bar-fg{ height:100%; background:linear-gradient(90deg,var(--forest),var(--sky)); border-radius:var(--radius-pill); transition:width .4s ease; }
+
+  .next-wrap{ background:var(--tint-warm); border:2px solid var(--sun); border-radius:var(--radius-lg); padding:14px 16px; margin-bottom:18px; }
+  .next-wrap .nw-title{ font-size:var(--text-sm); font-weight:800; color:var(--sun-ink); margin-bottom:4px; display:flex; align-items:center; gap:6px; }
+  .next-wrap .nw-sub{ font-size:var(--text-xs); color:var(--sun-ink); opacity:.8; font-weight:600; margin-bottom:10px; }
+  .next-item{ display:flex; align-items:center; gap:10px; padding:7px 0; }
+  .next-item .txt{ flex:1; font-size:var(--text-sm); font-weight:600; line-height:1.5; }
+  .next-item .phase-tag{ font-size:var(--text-xs); font-weight:800; color:var(--sky-ink); white-space:nowrap; }
+  .chk{ width:22px; height:22px; border-radius:var(--radius-sm); border:2.5px solid var(--forest); flex-shrink:0; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:var(--text-sm); font-weight:900; color:#fff; background:#fff; }
+  .chk.checked{ background:var(--forest); }
+  .next-empty{ font-size:var(--text-sm); color:var(--ink-soft); font-weight:600; }
+
+  .phase-card{ background:#fff; border:2px solid var(--line); border-radius:var(--radius-lg); padding:16px 16px 14px; margin-bottom:14px; }
+  .report-entry{ border-left:5px solid var(--sky); }
+  .phase-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
+  .phase-title{ font-size:var(--text-md); font-weight:800; color:var(--forest-deep); }
+  .phase-count{ font-size:var(--text-xs); font-weight:800; color:var(--sky-ink); background:var(--tint-blue); padding:3px 9px; border-radius:var(--radius-pill); }
+  .phase-hint{ font-size:var(--text-xs); color:var(--ink-soft); font-weight:600; margin-bottom:12px; }
+
+  .task-row{ display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px dashed var(--line); }
+  .task-row:first-of-type{ border-top:none; }
+  .task-txt{ flex:1; font-size:var(--text-sm); font-weight:600; line-height:1.5; }
+  .task-row.done .task-txt{ color:var(--ink-soft); }
+  .task-from{ font-size:var(--text-xs); font-weight:800; color:var(--ink); background:var(--sun); padding:2px 6px; border-radius:var(--radius-pill); white-space:nowrap; }
+  .task-due{ font-size:var(--text-xs); font-weight:700; color:var(--coral-deep); background:#FBE4DC; padding:2px 7px; border-radius:var(--radius-pill); white-space:nowrap; }
+  .task-link{ background:var(--paper-deep); border:none; border-radius:var(--radius-sm); width:30px; height:30px; font-size:var(--text-sm); cursor:pointer; flex-shrink:0; }
+  .task-del{ background:none; border:none; color:var(--ink-soft); font-size:var(--text-sm); cursor:pointer; flex-shrink:0; opacity:.6; }
+
+  .add-task-row{ display:flex; gap:6px; margin-top:10px; }
+  .add-task-row input[type=text]{ flex:1; border:2px solid var(--line); border-radius:var(--radius-md); padding:8px 10px; font-family:inherit; font-size:var(--text-sm); font-weight:600; min-width:0; }
+  .add-task-row input[type=date]{ border:2px solid var(--line); border-radius:var(--radius-md); padding:6px 6px; font-family:inherit; font-size:var(--text-xs); width:118px; }
+  .add-task-row button{ background:var(--forest); color:#fff; border:none; border-radius:var(--radius-md); padding:0 14px; font-weight:800; font-size:var(--text-md); cursor:pointer; }
+
+  .entry-card{ background:#fff; border:2px solid var(--line); border-radius:var(--radius-lg); padding:14px 14px; margin-bottom:10px; display:flex; gap:12px; cursor:pointer; transition:border-color .15s, transform .15s; }
+  .entry-card:hover{ border-color:var(--sky); transform:translateY(-2px); }
+  .entry-thumb{ width:50px; height:50px; border-radius:var(--radius-md); background:var(--tint-warm); flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:22px; overflow:hidden; position:relative; }
+  .entry-thumb img{ width:100%; height:100%; object-fit:cover; }
+  .entry-body{ flex:1; min-width:0; }
+  .entry-date{ font-size:var(--text-xs); font-weight:800; color:var(--sky-ink); margin-bottom:3px; }
+  .entry-preview{ font-size:var(--text-sm); font-weight:600; line-height:1.5; color:var(--ink); overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+
+  .empty-state{ background:#fff; border:2px dashed var(--line); border-radius:var(--radius-lg); padding:34px 20px; text-align:center; margin-bottom:16px; }
+  .empty-state .emoji{ font-size:38px; margin-bottom:10px; }
+  .empty-state .txt{ font-size:var(--text-sm); color:var(--ink-soft); font-weight:600; line-height:1.6; }
+
+  .linked-banner{ background:var(--tint-blue); border:2px solid var(--sky); border-radius:var(--radius-md); padding:10px 14px; font-size:var(--text-sm); font-weight:700; color:var(--forest-deep); margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+  .field-card{ background:#fff; border:2px solid var(--line); border-radius:var(--radius-lg); padding:14px 16px 12px; margin-bottom:12px; }
+  .field-label{ display:flex; align-items:center; gap:8px; font-size:var(--text-sm); font-weight:800; color:var(--forest-deep); margin-bottom:8px; }
+  .field-label .fi{ font-size:var(--text-xl); }
+  textarea{ width:100%; border:2px solid var(--line); border-radius:var(--radius-md); padding:10px 12px; font-family:inherit; font-size:var(--text-md); font-weight:500; resize:none; min-height:60px; line-height:1.6; }
+  textarea:focus{ outline:none; border-color:var(--sky); }
+  .hint{ font-size:var(--text-xs); color:var(--ink-soft); margin-top:6px; font-weight:600; }
+
+  .photo-row{ display:flex; gap:10px; margin-bottom:12px; flex-wrap:wrap; }
+  .photo-btn{ flex:1 1 28%; min-width:98px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; background:var(--paper-deep); border:2px dashed var(--line); border-radius:var(--radius-md); padding:14px 8px; font-weight:700; font-size:var(--text-xs); cursor:pointer; color:var(--ink); text-align:center; }
+  .photo-btn .pi{ font-size:22px; }
+  .photo-preview{ position:relative; margin-bottom:12px; }
+  .photo-preview img{ width:100%; max-height:220px; object-fit:cover; border-radius:var(--radius-lg); border:2px solid var(--line); display:block; }
+  .photo-remove{ position:absolute; top:8px; right:8px; background:rgba(43,33,24,.7); color:#fff; border:none; border-radius:50%; width:28px; height:28px; font-size:var(--text-sm); cursor:pointer; }
+  .source-input{ width:100%; border:2px solid var(--line); border-radius:var(--radius-md); padding:9px 11px; font-family:inherit; font-size:var(--text-sm); font-weight:600; }
+  .source-input.missing{ border-color:var(--coral); }
+  .draw-tools{ display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap; }
+  .draw-color{ width:28px; height:28px; border-radius:50%; border:2px solid var(--line); cursor:pointer; padding:0; transition:transform .1s; }
+  .draw-color.active{ border-color:var(--forest); box-shadow:0 0 0 3px rgba(31,93,80,.28); transform:scale(1.12); }
+  .draw-size{ background:var(--paper-deep); border:2px solid transparent; border-radius:var(--radius-sm); padding:6px 10px; font-size:var(--text-xs); font-weight:800; cursor:pointer; }
+  .draw-size.active{ background:var(--forest); color:#fff; }
+  .draw-mode-btn{ background:var(--paper-deep); border:2px solid transparent; border-radius:var(--radius-sm); padding:6px 10px; font-size:var(--text-xs); font-weight:800; cursor:pointer; }
+  .draw-mode-btn.active{ background:var(--forest); color:#fff; }
+  .draw-clear{ background:#FBE4DC; color:var(--coral-deep); border:none; border-radius:var(--radius-sm); padding:6px 10px; font-size:var(--text-xs); font-weight:800; cursor:pointer; margin-left:auto; }
+  .attach-card{ background:#fff; border:2px solid var(--line); border-radius:var(--radius-md); padding:10px; margin-bottom:10px; display:flex; gap:10px; align-items:center; }
+  .attach-thumb{ width:52px; height:52px; border-radius:var(--radius-md); overflow:hidden; flex-shrink:0; background:var(--tint-warm); display:flex; align-items:center; justify-content:center; font-size:22px; }
+  .attach-thumb img{ width:100%; height:100%; object-fit:cover; }
+  .attach-body{ flex:1; min-width:0; }
+  .attach-type{ font-size:var(--text-xs); font-weight:800; color:var(--sky-ink); margin-bottom:2px; }
+  .attach-actions{ display:flex; gap:6px; flex-wrap:wrap; }
+  .attach-actions button{ background:var(--paper-deep); border:none; border-radius:var(--radius-sm); padding:5px 9px; font-size:var(--text-xs); font-weight:700; cursor:pointer; white-space:nowrap; }
+  .quote-block{ background:var(--tint-blue); border-left:4px solid var(--sky); border-radius:0 var(--radius-md) var(--radius-md) 0; padding:10px 14px; font-size:var(--text-sm); line-height:1.6; color:var(--ink); margin-bottom:8px; white-space:pre-wrap; }
+  .cite-line{ font-size:var(--text-xs); color:var(--ink-soft); font-weight:700; margin-bottom:10px; }
+  .chart-title{ font-size:var(--text-sm); font-weight:800; color:var(--forest-deep); margin-bottom:8px; text-align:center; }
+  .graph-row{ display:flex; gap:6px; margin-bottom:8px; align-items:center; }
+  .graph-row input[type=text]{ flex:2; border:2px solid var(--line); border-radius:var(--radius-md); padding:7px 9px; font-family:inherit; font-size:var(--text-sm); font-weight:600; min-width:0; }
+  .graph-row input[type=number]{ flex:1 0 70px; border:2px solid var(--line); border-radius:var(--radius-md); padding:7px 9px; font-family:inherit; font-size:var(--text-sm); font-weight:600; min-width:0; }
+  .graph-row button{ background:none; border:none; color:var(--ink-soft); font-size:var(--text-sm); cursor:pointer; }
+  .stepper{ display:flex; align-items:center; gap:8px; background:var(--paper-deep); border-radius:var(--radius-md); padding:4px 10px; }
+  .stepper button{ background:var(--forest); color:#fff; border:none; border-radius:var(--radius-sm); width:26px; height:26px; font-size:var(--text-md); font-weight:900; cursor:pointer; line-height:1; padding:0; }
+  .stepper-val{ min-width:24px; text-align:center; font-weight:800; font-size:var(--text-sm); color:var(--ink); }
+
+  .btn-row{ display:flex; gap:10px; margin-top:16px; }
+  .btn-row .cta{ flex:1; }
+
+  .form-error{ background:#FBE4DC; color:var(--coral-deep); border-radius:var(--radius-md); padding:10px 14px; font-size:var(--text-sm); font-weight:700; margin-bottom:12px; display:none; }
+  .form-error.show{ display:block; }
+
+  .detail-date{ font-size:var(--text-sm); font-weight:800; color:var(--sky-ink); margin:4px 0 14px; }
+  .detail-photo img{ width:100%; max-height:260px; object-fit:cover; border-radius:var(--radius-lg); border:2px solid var(--line); margin-bottom:14px; }
+  .detail-block{ background:#fff; border:2px solid var(--line); border-radius:var(--radius-lg); padding:16px; margin-bottom:12px; }
+  .detail-block .fi-label{ display:flex; align-items:center; gap:8px; font-size:var(--text-sm); font-weight:800; color:var(--forest-deep); margin-bottom:8px; }
+  .detail-block .txt{ font-size:var(--text-md); font-weight:500; line-height:1.7; white-space:pre-wrap; }
+
+  .footer-links{ display:flex; justify-content:center; gap:16px; margin-top:22px; }
+  .footer-links button{ background:none; border:none; font-size:var(--text-xs); color:var(--ink-soft); font-weight:700; cursor:pointer; text-decoration:underline; }
+
+  .loading{ text-align:center; padding:60px 0; color:var(--ink-soft); font-weight:700; font-size:var(--text-sm); }
+
+  .growth-wrap{ background:#fff; border:2px solid var(--line); border-radius:var(--radius-lg); padding:16px; margin-bottom:16px; }
+  .growth-label{ font-size:var(--text-sm); font-weight:800; color:var(--ink-soft); margin-bottom:12px; }
+  .growth-row{ display:flex; align-items:stretch; gap:8px; }
+  .growth-col{ flex:1; background:var(--tint-green); border-radius:var(--radius-md); padding:12px; min-width:0; }
+  .growth-col:first-child{ background:var(--tint-warm); }
+  .gc-tag{ font-size:var(--text-xs); font-weight:800; color:var(--forest-deep); margin-bottom:6px; }
+  .gc-txt{ font-size:var(--text-sm); font-weight:700; line-height:1.5; }
+  .growth-arrow{ display:flex; align-items:center; font-size:var(--text-xl); color:var(--sky-ink); font-weight:900; }
+  .growth-note{ font-size:var(--text-xs); color:var(--ink-soft); font-weight:600; margin-top:10px; }
+
+  .draft-actions{ display:flex; gap:8px; margin-top:4px; margin-bottom:18px; }
+  .draft-actions button{ flex:1; background:var(--paper-deep); border:none; border-radius:var(--radius-md); padding:11px 8px; font-weight:800; font-size:var(--text-xs); cursor:pointer; color:var(--ink); }
+  .save-flash{ font-size:var(--text-xs); color:var(--forest-deep); font-weight:800; text-align:center; margin-top:-8px; margin-bottom:14px; display:none; }
+  .save-flash.show{ display:block; }
+
+  .wiz-goal-box{ background:var(--forest); color:#fff; border-radius:var(--radius-lg); padding:16px 18px; font-size:var(--text-md); font-weight:700; line-height:1.6; margin-bottom:10px; text-align:center; }
+  .wiz-arrow-down{ text-align:center; font-size:var(--text-sm); font-weight:800; color:var(--sky-ink); margin-bottom:12px; }
+  .wiz-branches{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:6px; }
+  .wiz-chip{ background:var(--tint-warm); border:2px solid var(--sun); border-radius:var(--radius-pill); padding:8px 10px 8px 14px; font-size:var(--text-sm); font-weight:700; display:flex; align-items:center; gap:8px; }
+  .wiz-chip button{ background:none; border:none; color:var(--ink-soft); font-size:var(--text-sm); cursor:pointer; }
+  .wiz-suggest-chip{ background:#fff; border:2px solid var(--sky); color:var(--forest-deep); border-radius:var(--radius-pill); padding:8px 14px; font-size:var(--text-sm); font-weight:700; cursor:pointer; }
+  .wiz-suggest-chip:hover{ background:var(--tint-blue); }
+  .wiz-item-card{ background:#fff; border:2px solid var(--line); border-radius:var(--radius-lg); padding:12px 14px; margin-bottom:10px; }
+  .wiz-item-row{ display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .wiz-updown{ display:flex; flex-direction:column; gap:2px; }
+  .wiz-updown button{ background:var(--paper-deep); border:none; border-radius:var(--radius-sm); width:22px; height:18px; font-size:var(--text-xs); cursor:pointer; }
+  .wiz-updown button:disabled{ opacity:.3; cursor:default; }
+  .wiz-item-controls{ display:flex; gap:8px; }
+  .wiz-select{ flex:1; border:2px solid var(--line); border-radius:var(--radius-md); padding:7px 8px; font-family:inherit; font-size:var(--text-xs); font-weight:600; min-width:0; }
+  .wiz-item-controls input[type=date]{ border:2px solid var(--line); border-radius:var(--radius-md); padding:6px 8px; font-family:inherit; font-size:var(--text-xs); width:118px; }
+
+  .month-cal{ background:#fff; border:2px solid var(--line); border-radius:var(--radius-lg); padding:16px; margin-bottom:16px; }
+  .month-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .month-nav-btn{ background:var(--paper-deep); border:none; border-radius:var(--radius-md); width:32px; height:32px; font-size:var(--text-md); font-weight:800; cursor:pointer; color:var(--forest-deep); }
+  .month-label{ font-size:var(--text-md); font-weight:800; color:var(--forest-deep); }
+  .month-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:3px; }
+  .month-grid-head{ margin-bottom:4px; }
+  .mc-wd{ text-align:center; font-size:var(--text-xs); font-weight:800; color:var(--ink-soft); padding-bottom:4px; }
+  .month-cell{ aspect-ratio:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; border-radius:var(--radius-md); cursor:pointer; font-size:var(--text-xs); font-weight:700; border:2px solid transparent; }
+  .month-cell.empty{ cursor:default; }
+  .month-cell:not(.empty):hover{ background:var(--paper-deep); }
+  .month-cell.today{ border-color:var(--coral); }
+  .month-cell.selected{ background:var(--forest); color:#fff; }
+  .ddot{ width:6px; height:6px; border-radius:50%; }
+  .ddot-pending{ background:var(--coral); }
+  .ddot-done{ background:var(--sky); }
+  .day-tasks-wrap{ border-top:1px dashed var(--line); margin-top:12px; padding-top:4px; }
+
+  @media (max-width:380px){
+    .cal-dot{ width:24px; height:24px; font-size:var(--text-xs); }
+    .add-task-row input[type=date]{ width:96px; }
+  }
+
+  /* ---- 識別画面(クラス/出席番号/名前 + ルームコード) ---- */
+  .identity-wrap{ background:#fff; border:2px solid var(--line); border-radius:var(--radius-xl); padding:28px 22px; box-shadow:0 10px 24px rgba(43,33,24,.06); }
+  .identity-title{ font-size:var(--text-xl); font-weight:900; color:var(--forest-deep); margin:10px 0 16px; text-align:center; }
+  .identity-row{ display:flex; gap:8px; margin-bottom:10px; }
+  .identity-row .theme-input{ flex:1; }
+
+  /* ---- 先生からのコメント ---- */
+  .teacher-banner{ background:var(--tint-blue); border:2px solid var(--sky); border-radius:var(--radius-lg); padding:14px 16px; margin-bottom:16px; }
+  .teacher-banner .tb-title{ font-size:var(--text-sm); font-weight:800; color:var(--forest-deep); margin-bottom:8px; display:flex; align-items:center; gap:6px; }
+  .teacher-comment{ background:#fff; border-radius:var(--radius-md); padding:10px 12px; margin-bottom:8px; font-size:var(--text-sm); font-weight:600; line-height:1.6; }
+  .teacher-comment:last-child{ margin-bottom:0; }
+  .teacher-comment .tc-time{ font-size:var(--text-xs); color:var(--ink-soft); font-weight:700; margin-bottom:4px; }
+  .teacher-comment .tc-read{ background:none; border:none; color:var(--sky-ink); font-size:var(--text-xs); font-weight:800; cursor:pointer; margin-top:6px; padding:0; }
+
+  /* ---- けいかく: 🪜ステップチャート表示 ---- */
+  .sc-undo-bar{ display:flex; justify-content:center; margin-bottom:10px; }
+  .sc-undo-btn{ display:flex; align-items:center; gap:6px; border:2px solid var(--line); background:#fff; color:var(--ink-soft); font-family:inherit; font-weight:800; font-size:var(--text-xs); padding:8px 16px; border-radius:var(--radius-pill); cursor:pointer; }
+  .sc-undo-btn:not(:disabled){ border-color:var(--coral); color:var(--coral-deep); background:var(--tint-warm); }
+  .sc-undo-btn:disabled{ opacity:.4; cursor:not-allowed; }
+
+  .sc-caption{ text-align:center; font-size:var(--text-xs); font-weight:700; color:var(--sky-ink); margin-bottom:10px; line-height:1.5; }
+  .sc-goal{ background:var(--forest); color:#fff; border-radius:var(--radius-lg); padding:16px 18px; font-size:var(--text-md); font-weight:700; line-height:1.6; margin-bottom:8px; text-align:center; }
+  .sc-arrow{ text-align:center; font-size:var(--text-xs); font-weight:800; color:var(--sky-ink); margin-bottom:12px; }
+
+  .sc-lanes{ display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:8px; margin-bottom:6px; -webkit-overflow-scrolling:touch; }
+  .sc-lanes::-webkit-scrollbar{ height:6px; }
+  .sc-lanes::-webkit-scrollbar-thumb{ background:var(--line); border-radius:var(--radius-pill); }
+  .sc-lane{ scroll-snap-align:start; flex:0 0 190px; background:#fff; border:2px solid var(--line); border-radius:var(--radius-lg); padding:12px 10px 10px; display:flex; flex-direction:column; }
+  /* キーボード装着など、実効幅が広いときは横スクロールをやめて折り返し表示にする */
+  body.wide-chart .sc-lanes{ flex-wrap:wrap; overflow-x:visible; scroll-snap-type:none; }
+  body.wide-chart .sc-lane{ flex:1 1 220px; }
+  body.wide-chart #app{ max-width:900px; }
+  .sc-lane-head{ display:flex; align-items:center; gap:6px; margin-bottom:10px; }
+  .sc-badge{ width:24px; height:24px; border-radius:50%; background:var(--forest); color:#fff; font-size:var(--text-xs); font-weight:900; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .sc-lane-title{ flex:1; font-size:var(--text-sm); font-weight:800; color:var(--forest-deep); line-height:1.3; cursor:pointer; word-break:break-all; }
+  .sc-lane-title input{ width:100%; border:2px solid var(--sky); border-radius:var(--radius-sm); padding:4px 6px; font-family:inherit; font-size:var(--text-xs); font-weight:700; }
+
+  .sc-step{ background:var(--tint-green); border-radius:var(--radius-md); padding:8px 9px; margin-bottom:4px; font-size:var(--text-xs); font-weight:700; line-height:1.5; }
+  .sc-step.done{ background:var(--forest); color:#fff; }
+  .sc-step.done .sc-step-icons button{ color:#fff; }
+  .sc-step-row{ display:flex; align-items:flex-start; gap:6px; cursor:pointer; }
+  .sc-step-more{ font-size:var(--text-sm); color:var(--ink-soft); opacity:.55; flex-shrink:0; padding:1px 2px; user-select:none; }
+  .sc-step.done .sc-step-more{ color:#fff; opacity:.8; }
+  .sc-step.expanded{ box-shadow:0 0 0 2px var(--sky) inset; }
+  .sc-chk{ width:19px; height:19px; border-radius:var(--radius-sm); border:2.5px solid var(--forest); flex-shrink:0; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:var(--text-xs); font-weight:900; color:#fff; background:#fff; margin-top:1px; }
+  .sc-chk.checked{ background:var(--forest); }
+  .sc-step.done .sc-chk{ background:#fff; border-color:#fff; color:var(--forest); }
+  .sc-step-txt{ flex:1; word-break:break-word; }
+  .sc-step-txt textarea{ width:100%; font-family:inherit; font-size:var(--text-xs); font-weight:700; border:2px solid var(--sky); border-radius:var(--radius-sm); padding:4px 6px; resize:vertical; }
+  .sc-step-icons{ display:flex; gap:8px; flex-shrink:0; align-items:center; }
+  .sc-step-icons button{ border:none; background:none; font-size:var(--text-xs); cursor:pointer; padding:2px; color:var(--ink-soft); }
+  .sc-step-arrow{ text-align:center; font-size:var(--text-xs); color:var(--ink-soft); opacity:.6; margin:1px 0; }
+
+  .sc-step-footer{ display:flex; justify-content:space-between; align-items:center; margin-top:6px; padding-top:6px; border-top:1px dashed rgba(43,33,24,.12); }
+  .sc-step.done .sc-step-footer{ border-top-color:rgba(255,255,255,.25); }
+  .sc-record-btn{ display:flex; align-items:center; gap:4px; border:none; background:var(--tint-blue); color:var(--sky-ink); font-family:inherit; font-weight:800; font-size:var(--text-xs); padding:5px 10px; border-radius:var(--radius-pill); cursor:pointer; }
+  .sc-step.done .sc-record-btn{ background:rgba(255,255,255,.9); }
+
+  .sc-drag-handle{ cursor:grab; touch-action:none; padding:2px 6px; margin-right:-2px; color:var(--ink-soft); font-size:var(--text-sm); flex-shrink:0; user-select:none; -webkit-user-select:none; }
+  .sc-drag-handle:active{ cursor:grabbing; }
+  .sc-lane.dragging{ opacity:.55; box-shadow:0 10px 26px rgba(0,0,0,.22); transform:scale(1.03); z-index:6; }
+
+  .sc-empty{ background:#fff; border:2px dashed var(--line); border-radius:var(--radius-lg); padding:22px 18px; text-align:center; margin-bottom:14px; }
+  .sc-empty-emoji{ font-size:26px; margin-bottom:8px; }
+  .sc-empty-txt{ font-size:var(--text-sm); color:var(--ink-soft); font-weight:600; line-height:1.6; }
+
+  .sc-archive{ margin-top:6px; }
+  .sc-archive-title{ font-size:var(--text-xs); font-weight:800; color:var(--ink-soft); margin:4px 0 8px; }
+  .sc-archive-item{ background:#fff; border:2px solid var(--line); border-radius:var(--radius-md); margin-bottom:8px; overflow:hidden; }
+  .sc-archive-head{ width:100%; text-align:left; border:none; background:none; padding:10px 12px; font-family:inherit; font-size:var(--text-xs); font-weight:800; color:var(--forest-deep); cursor:pointer; }
+  .sc-archive-body{ padding:0 12px 12px; border-top:1px dashed var(--line); }
+  .sc-archive-lane{ font-size:var(--text-xs); margin-top:8px; }
+  .sc-archive-lane ul{ margin:4px 0 0; padding-left:18px; }
+  .sc-archive-lane li{ margin-bottom:2px; }
+  .sc-archive-final{ margin-top:10px; background:var(--tint-warm); border-radius:var(--radius-md); padding:8px 10px; font-size:var(--text-xs); font-weight:700; }
+
+  .sc-add-step{ margin-top:4px; border:2px dashed var(--line); background:none; border-radius:var(--radius-md); padding:7px; font-size:var(--text-xs); font-weight:800; color:var(--ink-soft); cursor:pointer; width:100%; }
+  .sc-add-step-input{ display:flex; gap:4px; margin-top:4px; }
+  .sc-add-step-input input{ flex:1; min-width:0; border:2px solid var(--sky); border-radius:var(--radius-sm); padding:6px 7px; font-family:inherit; font-size:var(--text-xs); }
+  .sc-add-step-input button{ border:none; background:var(--forest); color:#fff; border-radius:var(--radius-sm); width:28px; font-weight:900; cursor:pointer; }
+
+  .sc-converge{ text-align:center; font-size:var(--text-xs); font-weight:800; color:var(--sky-ink); margin:12px 0 8px; }
+  .sc-final-wrap .sc-step{ background:var(--sun); color:var(--ink); border-radius:var(--radius-lg); padding:13px 14px; margin-bottom:16px; }
+  .sc-final-wrap .sc-step-row{ align-items:center; }
+  .sc-final-wrap .sc-step-txt{ font-size:var(--text-sm); font-weight:800; }
+  .sc-final-wrap .sc-chk{ border-color:var(--ink); background:rgba(255,255,255,.6); }
+  .sc-final-wrap .sc-chk.checked{ background:var(--ink); border-color:var(--ink); }
+
+  .sc-loop-box{ background:var(--tint-blue); border:2px dashed var(--sky); border-radius:var(--radius-lg); padding:16px 18px; margin-bottom:16px; }
+  .sc-loop-title{ font-size:var(--text-sm); font-weight:800; color:var(--forest-deep); margin-bottom:6px; }
+  .sc-loop-text{ font-size:var(--text-xs); color:var(--ink-soft); font-weight:600; line-height:1.6; margin-bottom:10px; }
+  .sc-loop-text b{ color:var(--coral-deep); }
+  .sc-newq-input{ width:100%; border:2px solid var(--line); border-radius:var(--radius-md); padding:9px 10px; font-family:inherit; font-size:var(--text-sm); font-weight:600; resize:vertical; min-height:52px; margin-bottom:10px; }
+  .sc-newq-input:focus{ border-color:var(--sky); outline:none; }
+
+  .sc-others{ margin-bottom:10px; }
+
+  /* かんたん版: ★つぎに やること / 箱の下の ✏️✕ / その場の「ほんとうに けす?」 */
+  .next-card{ background:var(--tint-warm); border:2.5px solid var(--sun); border-radius:var(--radius-lg); padding:14px 16px; margin-bottom:18px; }
+  .next-card .nc-label{ font-size:var(--text-sm); font-weight:800; color:var(--sun-ink); margin-bottom:4px; }
+  .next-card .nc-what{ font-size:var(--text-lg); font-weight:900; line-height:1.5; margin-bottom:2px; word-break:break-word; }
+  .next-card .nc-where{ font-size:var(--text-xs); font-weight:700; color:var(--ink-soft); margin-bottom:10px; }
+  .next-card .cta{ margin-top:6px; }
+  .sc-step.is-next{ box-shadow:0 0 0 3px var(--sun) inset; }
+  .sc-next-tag{ font-size:var(--text-xs); font-weight:900; color:var(--sun-ink); margin-top:2px; }
+  .sc-tools{ display:flex; justify-content:flex-end; gap:6px; margin-top:6px; }
+  .sc-tool{ min-width:36px; height:32px; border:1.5px solid var(--line); background:#fff; border-radius:var(--radius-sm); font-size:var(--text-sm); cursor:pointer; color:var(--ink-soft); font-family:inherit; font-weight:800; padding:0 8px; }
+  .sc-tool.del{ color:var(--coral-deep); }
+  .sc-tool.ok{ color:var(--forest-deep); }
+  .sc-confirm{ margin-top:6px; background:#fff; color:var(--ink); border:2px solid var(--coral); border-radius:var(--radius-md); padding:6px 8px; font-size:var(--text-xs); font-weight:800; }
+  .sc-confirm-row{ display:flex; gap:6px; margin-top:6px; }
+  .sc-confirm-row button{ flex:1; min-height:34px; border-radius:var(--radius-sm); font-family:inherit; font-weight:900; font-size:var(--text-sm); cursor:pointer; }
+  .sc-confirm-row .yes{ border:none; background:var(--coral); color:#fff; }
+  .sc-confirm-row .no{ border:1.5px solid var(--line); background:var(--paper); color:var(--ink); }
+  .more-attach-btn{ width:100%; background:none; border:2px dashed var(--line); border-radius:var(--radius-md); padding:10px; font-family:inherit; font-weight:800; font-size:var(--text-xs); color:var(--ink-soft); cursor:pointer; margin-bottom:14px; }
+  .sc-toast{ position:fixed; bottom:22px; left:50%; transform:translate(-50%, 20px); background:var(--forest-deep); color:#fff; padding:10px 18px; border-radius:var(--radius-pill); font-size:var(--text-sm); font-weight:800; opacity:0; transition:opacity .25s, transform .25s; pointer-events:none; z-index:50; box-shadow:0 8px 18px rgba(0,0,0,.25); max-width:80vw; text-align:center; }
+  .sc-toast.show{ opacity:1; transform:translate(-50%, 0); }
+
+
+  /* ==== けいかく画面(2026-11 見直し)。文字は 24 / 22 / 18 / 16 / 13 の 5だんかい ==== */
+  /* 上の バー(どの 画面でも 同じ) */
+  .topbar{ display:flex; align-items:center; gap:12px; margin:-20px -14px 18px; padding:10px 14px; position:sticky; top:0; z-index:20; background:rgba(251,243,226,.95); backdrop-filter:blur(6px); border-bottom:1px solid #E9DCC2; flex-wrap:wrap; }
+  .topbar .brand{ display:flex; align-items:center; gap:8px; font-weight:800; font-size:var(--t-meta); color:var(--forest-deep); }
+  .topbar .tabs{ display:flex; gap:4px; background:var(--paper-deep); border-radius:var(--radius-pill); padding:4px; margin-left:auto; }
+  .topbar .tab{ border:none; background:none; font-family:inherit; font-size:var(--t-body); font-weight:700; color:var(--ink-soft); padding:0 16px; min-height:var(--tap-min); border-radius:var(--radius-pill); cursor:pointer; white-space:nowrap; }
+  .topbar .tab.on{ background:#fff; color:var(--forest-deep); box-shadow:0 2px 6px rgba(43,33,24,.08); }
+  .topbar .more-btn{ font-family:inherit; font-size:var(--t-meta); font-weight:800; color:var(--ink); background:#fff; border:2px solid var(--line); border-radius:var(--radius-pill); min-height:var(--tap-min); padding:0 14px; cursor:pointer; white-space:nowrap; }
+  .topbar .more-btn[aria-expanded="true"]{ border-color:var(--forest-deep); }
+  .topbar .tabs + .more-btn{ margin-left:0; }
+  .topbar .brand + .more-btn{ margin-left:auto; }
+  body:not(.plan-view) .topbar .brand span{ display:none; } /* 560px の 画面では マスコットだけに して 1行に おさめる */
+  @media (max-width:560px){ .topbar .brand span{ display:inline !important; } .topbar .tabs{ order:3; width:100%; margin-left:0; } .topbar .tab{ flex:1; padding:0 6px; font-size:var(--t-meta); } .topbar .more-btn{ margin-left:auto; } }
+
+  /* ⚙️ そのほか メニュー */
+  .menu-scrim{ position:fixed; inset:0; z-index:25; }
+  .menu-panel{ position:fixed; z-index:26; top:64px; right:max(14px, calc(50% - var(--app-max)/2 + 14px)); width:300px; max-width:calc(100vw - 28px); background:#fff; border:2px solid var(--line); border-radius:var(--radius-lg); box-shadow:0 12px 30px rgba(43,33,24,.18); padding:8px; }
+  .menu-panel button{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; font-family:inherit; font-size:var(--t-body); font-weight:700; color:var(--ink); background:none; border:none; border-radius:var(--radius-md); min-height:48px; padding:0 12px; cursor:pointer; }
+  .menu-panel button:hover{ background:var(--paper-deep); }
+  .menu-panel button:disabled{ color:var(--ink-soft); opacity:.6; cursor:default; background:none; }
+  .menu-panel .sep{ height:1px; background:var(--line); margin:6px 8px; }
+  .menu-panel .sub{ font-size:var(--t-meta); color:var(--ink-soft); font-weight:600; margin-left:auto; }
+
+  /* けいかく画面の はば:たて は 720px、よこ(広い 画面)は 2れつ */
+  body.plan-view #app{ max-width:720px; --app-max:720px; }
+  @media (min-width:1100px){
+    body.plan-view #app{ max-width:1240px; --app-max:1240px; }
+    .pl-layout{ display:grid; grid-template-columns:360px 1fr; gap:24px; align-items:start; }
+    .pl-side{ position:sticky; top:84px; }
+    .pl-week{ display:block !important; }
+  }
+  #app{ --app-max:560px; }
+
+  /* ゴール(画面の 見出し) */
+  .pl-goal-label{ display:flex; align-items:center; gap:6px; font-size:var(--t-meta); font-weight:700; color:var(--ink-soft); }
+  .pl-goal-label button{ margin-left:auto; font-family:inherit; font-size:var(--t-meta); font-weight:700; color:var(--sky-ink); background:none; border:none; cursor:pointer; min-height:var(--tap-min); padding:0 4px; }
+  .pl-goal{ font-size:var(--t-title); font-weight:800; line-height:1.45; color:var(--forest-deep); margin:2px 0 12px; word-break:break-word; }
+  .pl-goal-edit{ display:flex; gap:8px; margin:6px 0 14px; }
+  .pl-goal-edit input{ flex:1; min-width:0; font-family:inherit; font-size:var(--t-body); font-weight:700; border:2px solid var(--sky); border-radius:var(--radius-md); padding:10px 12px; }
+  .pl-progress{ display:flex; align-items:center; gap:12px; margin-bottom:20px; }
+  .pl-progress .bar{ flex:1; height:10px; background:var(--paper-deep); border-radius:var(--radius-pill); overflow:hidden; }
+  .pl-progress .bar i{ display:block; height:100%; background:var(--forest); border-radius:inherit; }
+  .pl-progress span{ font-size:var(--t-meta); font-weight:700; color:var(--ink-soft); white-space:nowrap; }
+  .pl-progress b{ font-size:var(--t-body); color:var(--forest-deep); }
+
+  /* つぎに やること(主役) */
+  .pl-next{ background:#fff; border:3px solid var(--sun); border-radius:var(--radius-lg); padding:18px 20px; margin-bottom:26px; box-shadow:0 8px 20px rgba(138,90,0,.10); }
+  .pl-next .lbl{ font-size:var(--t-meta); font-weight:800; color:var(--sun-ink); }
+  .pl-next .what{ font-size:var(--t-lead); font-weight:800; line-height:1.45; margin:6px 0 4px; word-break:break-word; }
+  .pl-next .where{ display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:var(--t-meta); font-weight:700; color:var(--ink-soft); margin-bottom:14px; }
+  .pl-actions{ display:flex; gap:10px; flex-wrap:wrap; }
+  .pl-btn{ font-family:inherit; font-weight:800; font-size:var(--t-body); border-radius:var(--radius-pill); min-height:52px; padding:0 20px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+  .pl-btn.primary{ flex:1; background:var(--coral); color:#fff; border:none; box-shadow:0 5px 0 var(--coral-deep); }
+  .pl-btn.primary:active{ transform:translateY(3px); box-shadow:0 2px 0 var(--coral-deep); }
+  .pl-btn.ghost{ background:#fff; border:2px solid var(--forest); color:var(--forest-deep); }
+  .pl-chip{ display:inline-flex; align-items:center; gap:4px; background:var(--tint-green); color:var(--forest-deep); border-radius:var(--radius-pill); padding:2px 10px 2px 3px; font-weight:800; }
+  .pl-chip .n{ width:20px; height:20px; border-radius:50%; background:var(--forest); color:#fff; font-size:12px; display:inline-flex; align-items:center; justify-content:center; }
+  .pl-week{ display:none; }
+  .pl-week .cal-wrap{ margin-bottom:12px; }
+
+  /* セクションの 見出し */
+  .pl-sec{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin:0 0 4px; }
+  .pl-sec h2{ margin:0; font-size:var(--t-head); font-weight:800; color:var(--ink); }
+  .pl-sec .hint{ font-size:var(--t-meta); font-weight:600; color:var(--ink-soft); margin:0; }
+  .pl-chart-goal{ background:var(--forest); color:#fff; border-radius:var(--radius-md); padding:10px 16px; font-size:var(--t-meta); font-weight:700; text-align:center; margin:10px 0 2px; }
+  .pl-down{ text-align:center; color:var(--ink-soft); font-size:18px; line-height:1; margin:4px 0 8px; }
+
+  /* レーン(列) */
+  .pl-lanes{ display:grid; grid-auto-flow:column; grid-auto-columns:minmax(210px,1fr); gap:12px; overflow-x:auto; padding-bottom:6px; scroll-snap-type:x mandatory; }
+  .pl-lanes .sc-lane{ scroll-snap-align:start; flex:none; display:block; background:rgba(255,255,255,.6); border:2px solid var(--line); border-radius:var(--radius-lg); padding:12px 10px; }
+  .pl-lane-head{ display:flex; align-items:center; gap:6px; margin:0 0 10px; }
+  .pl-lane-head .sc-drag-handle{ font-size:var(--t-body); padding:6px 4px; min-height:var(--tap-min); display:flex; align-items:center; }
+  .pl-lane-head .sc-badge{ width:28px; height:28px; font-size:15px; }
+  .pl-lane-title{ flex:1; min-width:0; font-size:var(--t-head); font-weight:800; line-height:1.3; color:var(--forest-deep); background:none; border:none; font-family:inherit; text-align:left; padding:0; cursor:pointer; word-break:break-word; }
+  .pl-lane-title input{ width:100%; font-family:inherit; font-size:var(--t-body); font-weight:700; border:2px solid var(--sky); border-radius:var(--radius-sm); padding:6px 8px; }
+  .pl-lane-count{ font-size:var(--t-meta); font-weight:700; color:var(--ink-soft); white-space:nowrap; }
+  .pl-steps{ list-style:none; margin:0; padding:0; position:relative; }
+  .pl-steps::before{ content:""; position:absolute; left:21px; top:22px; bottom:22px; width:2px; background:var(--line); }
+  .pl-step{ position:relative; display:flex; align-items:center; gap:10px; border:2px solid transparent; border-radius:var(--radius-md); padding:4px 8px 4px 4px; margin-bottom:4px; min-height:50px; }
+  .pl-step:hover{ background:#fff; }
+  .pl-dot{ position:relative; z-index:1; width:30px; height:30px; margin:0 3px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:900; background:#fff; border:2.5px solid var(--line); color:transparent; cursor:pointer; padding:0; font-family:inherit; }
+  .pl-dot::after{ content:''; position:absolute; left:50%; top:50%; width:var(--tap-min); height:var(--tap-min); transform:translate(-50%,-50%); }
+  .pl-step-txt{ flex:1; min-width:0; text-align:left; background:none; border:none; font-family:inherit; font-size:var(--t-body); font-weight:600; line-height:1.4; color:var(--ink); cursor:pointer; padding:6px 0; word-break:break-word; }
+  .pl-step-txt small{ display:block; font-size:var(--t-meta); font-weight:800; margin-top:2px; }
+  .pl-step-txt .due{ color:var(--coral-deep); }
+  .pl-step-txt .tag{ color:var(--sun-ink); }
+  .pl-step.done .pl-dot{ background:var(--forest); border-color:var(--forest); color:#fff; }
+  .pl-step.done .pl-step-txt{ color:var(--ink-soft); font-weight:500; }
+  .pl-step.now{ background:#fff; border-color:var(--sun); box-shadow:0 4px 12px rgba(138,90,0,.12); }
+  .pl-step.now .pl-dot{ border-color:var(--sun); background:var(--tint-warm); }
+  .pl-step.now .pl-step-txt{ font-weight:800; }
+  .pl-add{ display:flex; align-items:center; gap:10px; width:100%; font-family:inherit; font-size:var(--t-meta); font-weight:700; color:var(--ink-soft); background:none; border:none; padding:4px; cursor:pointer; min-height:var(--tap-min); }
+  .pl-add .pl-dot{ border-style:dashed; color:var(--ink-soft); font-size:16px; }
+  .pl-add-input{ display:flex; gap:6px; margin-top:4px; }
+  .pl-add-input input{ flex:1; min-width:0; font-family:inherit; font-size:var(--t-body); border:2px solid var(--sky); border-radius:var(--radius-md); padding:8px 10px; }
+  .pl-add-input button{ font-family:inherit; font-weight:800; font-size:var(--t-body); border:none; background:var(--forest); color:#fff; border-radius:var(--radius-md); min-width:var(--tap-min); min-height:var(--tap-min); cursor:pointer; }
+  .pl-join{ display:flex; justify-content:center; margin:6px 0; }
+  .pl-final{ display:flex; align-items:center; gap:10px; background:var(--sun); border-radius:var(--radius-lg); padding:10px 16px 10px 10px; margin-bottom:12px; min-height:60px; }
+  .pl-final .pl-dot{ border-color:var(--ink); background:rgba(255,255,255,.7); }
+  .pl-final.done .pl-dot{ background:var(--ink); border-color:var(--ink); color:#fff; }
+  .pl-final .pl-step-txt{ font-size:var(--t-head); font-weight:800; color:var(--ink); }
+  .pl-final .pl-step-txt small{ color:var(--sun-ink-deep); font-weight:700; font-size:var(--t-meta); }
+  .pl-loop{ border:2px dashed var(--sky); border-radius:var(--radius-lg); padding:14px 16px; background:var(--tint-blue); margin-bottom:24px; }
+  .pl-loop .h{ font-size:var(--t-body); font-weight:800; color:var(--forest-deep); }
+  .pl-loop p{ font-size:var(--t-meta); font-weight:600; color:var(--ink-soft); line-height:1.6; margin:4px 0 10px; }
+  .pl-loop.teaser p{ margin-bottom:0; }
+  .pl-loop textarea{ width:100%; font-family:inherit; font-size:var(--t-body); border:2px solid var(--line); border-radius:var(--radius-md); padding:10px 12px; min-height:64px; resize:vertical; margin-bottom:10px; background:#fff; }
+  .pl-loop textarea:focus{ outline:none; border-color:var(--sky); }
+
+  /* たたんで おく もの */
+  details.pl-more{ background:#fff; border:2px solid var(--line); border-radius:var(--radius-lg); margin-bottom:12px; }
+  details.pl-more > summary{ list-style:none; display:flex; align-items:center; gap:10px; padding:0 18px; min-height:56px; font-size:var(--t-body); font-weight:700; cursor:pointer; }
+  details.pl-more > summary::-webkit-details-marker{ display:none; }
+  details.pl-more > summary .c{ margin-left:auto; font-size:var(--t-meta); color:var(--ink-soft); font-weight:700; }
+  details.pl-more > summary::after{ content:"▾"; color:var(--ink-soft); }
+  details.pl-more[open] > summary::after{ content:"▴"; }
+  details.pl-more .pl-body{ padding:0 14px 12px; border-top:1px dashed var(--line); }
+  details.pl-more .task-row .task-txt{ font-size:var(--t-body); font-weight:500; }
+
+  /* ステップを タップしたときの シート */
+  .sheet-scrim{ position:fixed; inset:0; background:rgba(43,33,24,.35); z-index:40; }
+  .sheet{ position:fixed; z-index:41; left:50%; bottom:0; transform:translateX(-50%); width:min(720px,100%); background:#fff; border-radius:24px 24px 0 0; padding:18px 22px 26px; box-shadow:0 -10px 30px rgba(43,33,24,.18); }
+  @media (min-width:1100px){ .sheet{ bottom:auto; top:50%; transform:translate(-50%,-50%); width:480px; border-radius:24px; } .sheet .grab{ display:none; } }
+  .sheet .grab{ width:44px; height:5px; border-radius:3px; background:var(--line); margin:0 auto 14px; }
+  .sheet .where{ display:flex; align-items:center; gap:8px; font-size:var(--t-meta); font-weight:700; color:var(--ink-soft); }
+  .sheet .close{ margin-left:auto; font-family:inherit; font-size:var(--t-meta); font-weight:800; color:var(--ink-soft); background:var(--paper-deep); border:none; border-radius:var(--radius-pill); min-height:40px; padding:0 14px; cursor:pointer; }
+  .sheet h3{ font-size:var(--t-lead); font-weight:800; line-height:1.45; margin:8px 0 6px; word-break:break-word; }
+  .sheet .full{ font-size:var(--t-meta); color:var(--ink-soft); font-weight:600; margin:0 0 16px; line-height:1.6; }
+  .sheet .row{ display:flex; gap:10px; margin-bottom:10px; }
+  .sheet .row .pl-btn{ flex:1; }
+  .sheet .quiet{ display:flex; gap:10px; border-top:1px solid var(--line); padding-top:14px; margin-top:6px; }
+  .sheet .quiet button{ flex:1; font-family:inherit; font-size:var(--t-body); font-weight:700; background:var(--paper-deep); border:none; border-radius:var(--radius-pill); min-height:48px; cursor:pointer; color:var(--ink); }
+  .sheet .quiet .del{ color:var(--coral-deep); }
+  .sheet textarea{ width:100%; font-family:inherit; font-size:var(--t-body); font-weight:600; border:2px solid var(--sky); border-radius:var(--radius-md); padding:10px 12px; min-height:80px; margin:6px 0 12px; }
+  .sheet .confirm{ background:var(--coral-tint); border-radius:var(--radius-md); padding:12px 14px; font-size:var(--t-body); font-weight:800; color:var(--coral-deep); margin-top:12px; }
+  .sheet .confirm .row{ margin:10px 0 0; }
+  .sheet .confirm .yes{ flex:1; background:var(--coral); color:#fff; border:none; }
+  .sheet .confirm .no{ flex:1; background:#fff; color:var(--ink); border:2px solid var(--line); }
+
+  /* お知らせ(もどす ボタンつき) */
+  .sc-toast.has-action{ pointer-events:auto; display:flex; align-items:center; gap:12px; }
+  .sc-toast button{ font-family:inherit; font-size:var(--t-meta); font-weight:800; background:#fff; color:var(--forest-deep); border:none; border-radius:var(--radius-pill); min-height:36px; padding:0 14px; cursor:pointer; white-space:nowrap; }
+
+  /* ==== デザインを ぜんぶの 画面に そろえる(2026-11-16) ==== */
+  #app{ max-width:720px; --app-max:720px; }
+  /* まとまりの 見出しは 18px */
+  .section-title{ font-size:var(--t-head); color:var(--ink); }
+  .phase-title, .month-label, .growth-label, .chart-title{ font-size:var(--t-head); }
+  .growth-label{ color:var(--ink); }
+  /* ふつうの 文は 太くしすぎない */
+  .task-txt, .entry-preview, .empty-state .txt, .teacher-comment, .gc-txt, .next-item .txt, .quote-block, .detail-block .txt, .phase-hint, .growth-note, .hint, .next-empty{ font-weight:500; }
+  .theme-card .ttext{ font-weight:700; }
+  /* 長い トピック名は 2行まで(ぜんぶは シートで 読める) */
+  .pl-lane-title{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .pl-chip{ max-width:100%; min-width:0; }
+  .pl-chip .t{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body data-contrast-in-menu>
+<div id="app"><div class="loading">よみこみちゅう...</div></div>
+<div class="sc-toast" id="sc-toast"></div>
+
+<script>
+/* ==== 共通スクリプト ここから(共通スタイル/shared.js から 自動で うめこみ。ここは 直接 なおさない) ==== */
+/* 3つのアプリで 共通の しくみ。値や ルールは デザインシステム「My たんきゅう」と 同じ。 */
+
+// 「見やすい いろ」(高コントラスト)の 切りかえ。
+// 画面の 左下に ボタンを 1つ 出す。えらんだ ほうは この 端末に おぼえておく。
+(function(){
+  var KEY = 'tankyu-contrast';
+  var on = false;
+  try{ on = localStorage.getItem(KEY) === '1'; }catch(e){}
+  function apply(){
+    document.documentElement.setAttribute('data-theme', on ? 'contrast' : 'light');
+    var b = document.getElementById('contrast-toggle');
+    if(b){
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.textContent = on ? '🔆 ふつうの いろに もどす' : '🔆 見やすい いろ';
+    }
+  }
+  window.toggleContrast = function(){
+    on = !on;
+    try{ localStorage.setItem(KEY, on ? '1' : '0'); }catch(e){}
+    apply();
+  };
+  function addButton(){
+    if(document.getElementById('contrast-toggle')) return;
+    // <body data-contrast-in-menu> の アプリは、じぶんの メニューに 切りかえを 入れるので ボタンを 出さない
+    if(document.body.hasAttribute('data-contrast-in-menu')) return;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'contrast-toggle';
+    b.className = 'contrast-toggle';
+    b.onclick = window.toggleContrast;
+    document.body.appendChild(b);
+    apply();
+  }
+  apply();
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addButton);
+  else addButton();
+})();
+/* ==== 共通スクリプト ここまで ==== */
+/* ============================================================
+   目次 (このファイルの構成)
+    1. 固定データ (フェーズ定義・ウィザードの選択肢など)
+    2. 日付・文字列まわりの ユーティリティ
+    3. デモ用の 初期データ (seed)
+    4. アプリ全体の状態 (state)
+    5. 保存・読み込み (window.storage)
+    6. マスコットSVG
+    7. れんぞく日数・週間カレンダー・月間カレンダー
+    8. ゴールから けいかくを 作る ウィザード
+    9. せいちょうカード・はっぴょう下書き
+   10. render() 本体と、画面ごとの描画関数 (plan/wizard/list/present/edit/detail/gallery)
+   11. きろく編集フォームの 共通パーツ (テーマカード・入力欄など)
+   12. 記録の「ヒントをもらう」AI連携
+   13. 画面遷移・ナビゲーション操作
+   14. 記録編集フォームの 入力保持ヘルパー
+   15. 添付: 写真
+   16. 添付: 図をかく (お絵かき)
+   17. 添付: グラフ・ベン図を作る
+   18. 添付: Webから いんよう
+   19. 記録の保存・削除
+   20. けいかくタスクの 追加・完了・削除
+   21. 先生とのリアルタイム連携 (Firebase)
+   22. 起動
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   1. 固定データ (フェーズ定義・ウィザードの選択肢など)
+   ------------------------------------------------------------ */
+const DEFAULT_THEME = "しょうてんがいの ねだんの ひみつを しらべて、町の 人たちに つたえよう";
+const PHASES_META = [
+  {id:'p1', title:'🎯 テーマを きめる', hint:'たんきゅうしたいことを はっきりさせる'},
+  {id:'p2', title:'🔍 しらべる・あつめる', hint:'げんばに行ったり、本で しらべたりする'},
+  {id:'p3', title:'🧩 せいりする・かんがえる', hint:'あつめたことを まとめて かんがえる'},
+  {id:'p4', title:'📣 まとめる・はっぴょうする', hint:'みんなに つたわるように じゅんびする'},
+];
+const DEFAULT_PHASE = 'p2'; // けいかくと ひもづかない きろくの タスクは、ここに 入れる
+const WIZARD_ANGLES = [
+  'りゆう・はいけいを しらべる',
+  'れきし・へんかを しらべる',
+  'つかわれている どうぐや ほうほうを しらべる',
+  'くわしい 人に 話を 聞く',
+  'ほかの ものと くらべてみる',
+  'じっさいに 行って みる・やってみる',
+  '数字や データを しらべる',
+  'これからの みらいを 考える',
+];
+function extractTopic(str){
+  if(!str) return 'テーマ';
+  const idx = str.indexOf('を');
+  return (idx>0 ? str.slice(0,idx) : str).trim();
+}
+
+/* ------------------------------------------------------------
+   2. 日付・文字列まわりの ユーティリティ
+   ------------------------------------------------------------ */
+function pad(n){ return n<10?'0'+n:''+n; }
+function isoOf(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function daysAgo(n){ const d=new Date(); d.setDate(d.getDate()-n); return d; }
+function todayISO(){ return isoOf(new Date()); }
+const WD = ['日','月','火','水','木','金','土'];
+function formatRelative(iso){
+  const target = new Date(iso+'T00:00:00');
+  const diff = Math.round((new Date(todayISO()+'T00:00:00') - target)/86400000);
+  if(diff===0) return 'きょう';
+  if(diff===1) return 'きのう';
+  if(diff===2) return 'おととい';
+  return (target.getMonth()+1)+'月'+target.getDate()+'日('+WD[target.getDay()]+')';
+}
+function formatDue(iso){
+  if(!iso) return '';
+  const d = new Date(iso+'T00:00:00');
+  return (d.getMonth()+1)+'/'+d.getDate()+' まで';
+}
+
+/* ------------------------------------------------------------
+   3. デモ用の 初期データ (seed)
+   ------------------------------------------------------------ */
+function seedEntries(){
+  return [
+    { id:'s1', date:isoOf(daysAgo(4)), attachments:[],
+      searched:'しょうてんがいで 8つの お店の ねだんを メモした',
+      learned:'同じ ジュースでも お店によって ねだんが ちがった',
+      wonderNext:'どうして お店によって ねだんが ちがうのかな? → あした、べつの お店でも しらべてみる' },
+    { id:'s2', date:isoOf(daysAgo(2)), attachments:[],
+      searched:'お店の人に、ねだんの きめかたを 聞いてみた',
+      learned:'しいれの ねだんや、やちんが かんけいしているらしい',
+      wonderNext:'やちんって 何だろう? くわしく 知りたい → としょかんで やちんについて しらべる本を さがす' },
+    { id:'s3', date:isoOf(daysAgo(1)), attachments:[],
+      searched:'やちんについて、としょかんの本で しらべた',
+      learned:'ばしょによって やちんの たかさが ちがうと わかった',
+      wonderNext:'えきに近いと やちんが 高いのは なぜ? → 家の人に、やちんの しくみを 聞いてみる' },
+  ];
+}
+function seedPlan(){
+  return {
+    p1:{ tasks:[
+      {id:'t1', text:'たんきゅうテーマを きめる', done:true, due:null},
+    ]},
+    p2:{ tasks:[
+      {id:'t2', text:'しょうてんがいで ねだんを しらべる', done:true, due:null},
+      {id:'t3', text:'お店の人に インタビューする', done:false, due:isoOf(daysAgo(-3))},
+      {id:'t6', text:'どうして お店によって ねだんが ちがうのかな? → あした、べつの お店でも しらべてみる', done:true, due:null, fromRecord:true, entryId:'s1'},
+      {id:'t7', text:'やちんって 何だろう? くわしく 知りたい → としょかんで やちんについて しらべる本を さがす', done:true, due:null, fromRecord:true, entryId:'s2'},
+      {id:'t8', text:'えきに近いと やちんが 高いのは なぜ? → 家の人に、やちんの しくみを 聞いてみる', done:false, due:null, fromRecord:true, entryId:'s3'},
+    ]},
+    p3:{ tasks:[
+      {id:'t4', text:'しらべた ねだんを ひょうに まとめる', done:false, due:null},
+    ]},
+    p4:{ tasks:[
+      {id:'t5', text:'はっぴょう用の ポスターを つくる', done:false, due:null},
+    ]},
+  };
+}
+
+/* ------------------------------------------------------------
+   4. アプリ全体の状態 (state)
+   ------------------------------------------------------------ */
+// --- きろく・けいかく・下書きの本体データ ---
+let entries = [];
+let theme = DEFAULT_THEME;
+let plan = {};
+let draft = null; // {intro, body, outro}
+let savedFlash = false;
+
+// --- どの画面/タブを表示しているか ---
+let view = 'plan'; // plan | list | present | edit | detail | gallery | wizard
+let galleryFilter = 'all'; // all | drawing | graph | web | photo
+let galleryReturnView = 'list';
+
+// --- 記録の一覧・詳細・編集で使う選択状態 ---
+let editingId = null;
+let selectedId = null;
+let editingTheme = false;
+let formError = '';
+
+// --- 記録編集フォーム: 添付ファイルの共通状態 ---
+let tempAttachments = []; // このセッションで編集中の 添付の はいれつ(複数OK)
+let attachMode = 'picker'; // picker | drawing | drawing-choice | graph | web
+let showMoreAttach = false; // かんたん版: Web・図・グラフ・ベン図は「＋ほかの ほうほう」を おしたときだけ 出す
+
+// --- 添付: グラフ作成 ---
+let attachGraphRows = [];
+let attachGraphTitle = '';
+let attachGraphUnit = '';
+let attachGraphChartType = 'bar'; // bar | pie | line
+let attachGraphUserPicked = false; // ユーザーが 手で 種類を えらんだら true(それ以降は 自動おすすめで 上書きしない)
+let editingGraphAttachId = null; // つづきから へんしゅうしている グラフの添付id
+
+// --- 添付: ベン図(比べて 自分の考えを もつ ための 思考ツール) ---
+let attachVennLabelA = '';
+let attachVennLabelB = '';
+let attachVennOnlyAText = ''; // テキストエリアの 中身(1行に 1こ)
+let attachVennOnlyBText = '';
+let attachVennBothText = '';
+let editingVennAttachId = null; // つづきから へんしゅうしている ベン図の添付id
+
+// --- 添付: Webから いんよう ---
+let attachWebText = '';
+let attachWebImage = null;
+let attachWebSource = '';
+let webCiteTouched = false;
+
+// --- 添付: 図をかく(お絵かき) ---
+let drawStrokes = []; // いま かいている(または つづきから かいている)図の せんの りれき
+let drawMode = 'pen'; // pen | eraser | object-eraser
+let drawColor = '#2B2118';
+let drawSize = 4;
+let editingAttachId = null; // つづきから かいている ばあい、その添付のid
+
+// --- けいかくタスクとの ひもづけ・カレンダー表示 ---
+let linked = null; // {type:'task', phaseId, taskId, text}
+let planViewMode = 'diagram'; // かんたん版: ステップチャートだけを 表示する(list/calendar の 描画関数は のこしてある)
+let calOffset = 0; // 0 = 今月
+let calSelectedDate = todayISO();
+
+// --- 🪜ステップチャート(diagramPlanHTML)の 画面の一時状態(保存しない) ---
+let expandedStepId = null; // (かんたん版では 使わない)
+let confirmDeleteStepId = null; // 「ほんとうに けす?」を 出している タスクid
+let nextStepId = null; // 「★つぎに やること」に なっている タスクid
+let editingTopic = null; // 名前を編集中の トピック名(旧名)
+let editingStepId = null; // 本文を編集中の タスクid
+let addingStepForTopic = null; // ステップ追加の入力欄を出しているトピック名
+let historyOpenIdx = null; // 開いている過去のステップチャート(planHistory)のインデックス
+let dragCtx = null; // レーンの ドラッグ並び替え状態
+let scTopicNamesSnapshot = []; // 直近の描画での トピック名の並び(ドラッグ終了時の並び替え確定に使う)
+let undoStack = []; // 「↩️もどる」用のスナップショット(ページ内メモリのみ、最大8件)
+
+// --- 🪜ステップチャート: 過去のステップチャート(アーカイブ) ---
+let planHistory = []; // { theme, plan, archivedAt } の配列
+
+// --- ゴールから けいかくを 作る ウィザード ---
+let wizardStep = 0; // 0 = 非表示
+let wizardItems = []; // {id, text, phaseId, due}
+let wizardError = '';
+let aiSuggestions = null; // AIが考えた れい(配列) or null
+let aiLoading = false;
+let aiError = '';
+
+// --- AI提案: 記録の「ふしぎ・次にやること」ヒント用 ---
+let entryAiSuggestions = null;
+let entryAiLoading = false;
+let entryAiError = '';
+
+// --- 先生とのリアルタイム連携 (Firebase) ---
+let roomCode = null; // 教室コード(先生と共有する合言葉)
+let studentIdentity = null; // {classLabel, number, name}
+let studentKey = null; // Firestore の ドキュメントID用に 組み立てた固定キー
+let firebaseReady = false; // firebase.initializeApp が 成功したか
+let teacherComments = []; // 先生から とどいた コメント(新しい じゅんに 最大5件)
+
+/* ------------------------------------------------------------
+   5. 保存・読み込み (window.storage)
+   ------------------------------------------------------------ */
+// Claude のプレビュー以外(タブレットで ファイルを ひらいたとき)は window.storage が ないので、
+// その ばあいは ブラウザの localStorage に ほぞんする(これが ないと、ひらきなおすたびに デモに もどってしまう)
+if(!window.storage){
+  window.storage = {
+    async get(k){ const v = localStorage.getItem(k); return v==null ? null : {value:v}; },
+    async set(k,v){ localStorage.setItem(k,v); },
+  };
+}
+async function loadData(){
+  try{
+    const res = await window.storage.get('notebook-data');
+    if(res && res.value){
+      const d = JSON.parse(res.value);
+      entries = d.entries || [];
+      theme = d.theme || DEFAULT_THEME;
+      plan = d.plan || seedPlan();
+      draft = d.draft || null;
+      planHistory = d.planHistory || [];
+    } else {
+      entries = seedEntries(); theme = DEFAULT_THEME; plan = seedPlan(); draft = null; planHistory = [];
+      await saveData();
+    }
+  } catch(e){
+    entries = seedEntries(); theme = DEFAULT_THEME; plan = seedPlan(); draft = null; planHistory = [];
+    try{ await saveData(); }catch(e2){}
+  }
+  render();
+}
+async function saveData(){
+  try{ await window.storage.set('notebook-data', JSON.stringify({entries, theme, plan, draft, planHistory})); }
+  catch(e){ console.error('save failed', e); showToast('⚠️ ほぞんできなかったよ。しゃしんが おおすぎるかも。先生に 知らせてね'); }
+  try{ await syncStatusToFirebase(); }
+  catch(e){ console.error('firebase sync failed', e); }
+}
+async function resetDemo(){
+  entries = seedEntries(); theme = DEFAULT_THEME; plan = seedPlan(); draft = null; planHistory = [];
+  view='plan'; editingId=null; selectedId=null; editingTheme=false; linked=null;
+  await saveData();
+  render();
+}
+
+/* ------------------------------------------------------------
+   6. マスコットSVG
+   ------------------------------------------------------------ */
+function mascotSVG(size){
+  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="50" cy="54" r="34" fill="#1F5D50"/>
+    <circle cx="50" cy="54" r="27" fill="#FBF3E2"/>
+    <circle cx="50" cy="18" r="5" fill="#F4A93B"/>
+    <rect x="48" y="20" width="4" height="12" rx="2" fill="#1F5D50"/>
+    <circle cx="39" cy="52" r="6" fill="#2B2118"/>
+    <circle cx="61" cy="52" r="6" fill="#2B2118"/>
+    <circle cx="37" cy="50" r="2" fill="#fff"/>
+    <circle cx="59" cy="50" r="2" fill="#fff"/>
+    <path d="M40 64 Q50 72 60 64" stroke="#E2542D" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <rect x="14" y="48" width="8" height="16" rx="4" fill="#3E8FB0"/>
+    <rect x="78" y="48" width="8" height="16" rx="4" fill="#3E8FB0"/>
+  </svg>`;
+}
+
+/* ------------------------------------------------------------
+   7. れんぞく日数・週間カレンダー・月間カレンダー
+   ------------------------------------------------------------ */
+function computeStreak(){
+  const set = new Set(entries.map(e=>e.date));
+  const latestHasToday = set.has(todayISO());
+  const latestHasYesterday = set.has(isoOf(daysAgo(1)));
+  if(!latestHasToday && !latestHasYesterday) return 0;
+  let streak = 0;
+  let offset = latestHasToday ? 0 : 1;
+  while(set.has(isoOf(daysAgo(offset)))){ streak++; offset++; }
+  return streak;
+}
+function calendarHTML(){
+  const set = new Set(entries.map(e=>e.date));
+  let days = [];
+  for(let i=6;i>=0;i--){ days.push(daysAgo(i)); }
+  const cells = days.map(d=>{
+    const iso = isoOf(d);
+    const filled = set.has(iso);
+    const isToday = iso===todayISO();
+    let cls = 'cal-dot'+(filled?' filled':'')+(isToday?' today':'');
+    return `<div class="cal-day"><div class="cal-wd">${WD[d.getDay()]}</div><div class="${cls}">${filled?'✓':d.getDate()}</div></div>`;
+  }).join('');
+  return `<div class="cal-wrap"><div class="cal-label">🗓️ この一週間の きろく</div><div class="cal-row">${cells}</div></div>`;
+}
+function escapeAttr(s){ return (s||'').replace(/'/g,"&#39;"); }
+function esc(s){ return (s||'').replace(/</g,'&lt;'); }
+function phaseTitleShort(id){ const p=PHASES_META.find(x=>x.id===id); return p ? p.title.replace(/^\S+\s/,'') : ''; }
+
+function setPlanViewMode(v){ planViewMode=v; render(); }
+
+function getCalMonth(offset){
+  const d = new Date();
+  d.setDate(1);
+  d.setMonth(d.getMonth()+offset);
+  return { year:d.getFullYear(), month:d.getMonth() };
+}
+function monthLabel(offset){ const {year,month}=getCalMonth(offset); return year+'年 '+(month+1)+'月'; }
+function buildMonthGrid(offset){
+  const {year,month} = getCalMonth(offset);
+  const firstWd = new Date(year,month,1).getDay();
+  const numDays = new Date(year,month+1,0).getDate();
+  let cells = [];
+  for(let i=0;i<firstWd;i++) cells.push(null);
+  for(let d=1; d<=numDays; d++) cells.push(new Date(year,month,d));
+  return cells;
+}
+function tasksOnDate(iso){
+  let out = [];
+  PHASES_META.forEach(p=>{ plan[p.id].tasks.forEach(t=>{ if(t.due===iso) out.push({phaseId:p.id, task:t}); }); });
+  return out;
+}
+function changeMonth(delta){ calOffset += delta; render(); }
+function selectCalDate(iso){ calSelectedDate = iso; render(); }
+function calendarPlanHTML(){
+  const cells = buildMonthGrid(calOffset);
+  const weekHead = WD.map(w=>`<div class="mc-wd">${w}</div>`).join('');
+  const dayCells = cells.map(d=>{
+    if(!d) return `<div class="month-cell empty"></div>`;
+    const iso = isoOf(d);
+    const tasks = tasksOnDate(iso);
+    const isToday = iso===todayISO();
+    const isSel = iso===calSelectedDate;
+    let dot = '';
+    if(tasks.length){
+      const allDone = tasks.every(x=>x.task.done);
+      dot = `<div class="ddot ${allDone?'ddot-done':'ddot-pending'}"></div>`;
+    }
+    return `<div class="month-cell ${isToday?'today':''} ${isSel?'selected':''}" onclick="selectCalDate('${iso}')">
+      <div>${d.getDate()}</div>${dot}
+    </div>`;
+  }).join('');
+  const dayTasks = tasksOnDate(calSelectedDate);
+  const dayTasksHtml = dayTasks.length ? dayTasks.map(({phaseId,task})=>`
+    <div class="next-item">
+      <div class="chk ${task.done?'checked':''}" onclick="toggleTask('${phaseId}','${task.id}')">${task.done?'✓':''}</div>
+      <div class="txt">${esc(task.text)}</div>
+      <div class="phase-tag">${phaseTitleShort(phaseId)}</div>
+    </div>`).join('') : `<div class="next-empty">この日の よていは ないよ。</div>`;
+
+  return `<div class="month-cal">
+    <div class="month-head">
+      <button class="month-nav-btn" onclick="changeMonth(-1)">‹</button>
+      <div class="month-label">${monthLabel(calOffset)}</div>
+      <button class="month-nav-btn" onclick="changeMonth(1)">›</button>
+    </div>
+    <div class="month-grid month-grid-head">${weekHead}</div>
+    <div class="month-grid">${dayCells}</div>
+    <div class="day-tasks-wrap">
+      <div class="section-title" style="margin-top:0">${formatRelative(calSelectedDate)}の よてい</div>
+      ${dayTasksHtml}
+    </div>
+  </div>`;
+}
+
+// --- 🪜ステップチャート(けいかくの ステップチャート表示) ---
+// タスクを トピック(t.topic)ごとに まとめる。isFinalSummaryの タスクは べつ扱い、
+// トピックが 無いタスク(手動追加・デモ初期データ)は「そのほか」に まとめる
+//
+// plan.topicOrder が レーンの並び順そのものを表す(ドラッグ並び替えは この配列を書き換えるだけ)。
+// ensureTopicOrder()は、topicOrderが未定義、または実在するトピックと食い違う場合に補完する。
+function ensureTopicOrder(){
+  if(!plan.topicOrder) plan.topicOrder = [];
+  const existing = new Set();
+  PHASES_META.forEach(p=>{ plan[p.id].tasks.forEach(t=>{ if(t.topic) existing.add(t.topic); }); });
+  plan.topicOrder = plan.topicOrder.filter(n=>existing.has(n));
+  const seen = new Set(plan.topicOrder);
+  PHASES_META.forEach(p=>{
+    plan[p.id].tasks.forEach(t=>{
+      if(t.topic && !seen.has(t.topic)){ plan.topicOrder.push(t.topic); seen.add(t.topic); }
+    });
+  });
+  return plan.topicOrder;
+}
+// sourcePlanを渡すと(過去のステップチャート閲覧など)、そのplanを直接書き換えずに 読み取り専用で 同じ形に変換する
+function groupTasksByTopic(sourcePlan){
+  const targetPlan = sourcePlan || plan;
+  let order;
+  if(sourcePlan){
+    const existing = new Set();
+    PHASES_META.forEach(p=>{ targetPlan[p.id].tasks.forEach(t=>{ if(t.topic) existing.add(t.topic); }); });
+    order = (targetPlan.topicOrder||[]).filter(n=>existing.has(n));
+    const seen = new Set(order);
+    PHASES_META.forEach(p=>{ targetPlan[p.id].tasks.forEach(t=>{ if(t.topic && !seen.has(t.topic)){ order.push(t.topic); seen.add(t.topic); } }); });
+  } else {
+    order = ensureTopicOrder();
+  }
+  const byName = {};
+  let finalTask = null;
+  const others = [];
+  PHASES_META.forEach(p=>{
+    targetPlan[p.id].tasks.forEach(t=>{
+      if(t.isFinalSummary){ finalTask = {phaseId:p.id, task:t}; return; }
+      if(t.topic){
+        if(!byName[t.topic]){ byName[t.topic] = { name:t.topic, items:[] }; }
+        byName[t.topic].items.push({phaseId:p.id, task:t});
+      } else {
+        others.push({phaseId:p.id, task:t});
+      }
+    });
+  });
+  const topics = order.filter(n=>byName[n]).map(n=>byName[n]);
+  return { topics, finalTask, others };
+}
+
+function toggleStepExpand(taskId){
+  if(expandedStepId === taskId){ expandedStepId = null; if(editingStepId===taskId) editingStepId=null; }
+  else { expandedStepId = taskId; }
+  render();
+}
+function startEditStep(taskId){
+  editingStepId = taskId; confirmDeleteStepId = null; render();
+  const el = document.getElementById('step-edit-'+taskId);
+  if(el){ el.focus(); }
+}
+async function confirmEditStep(phaseId, taskId){
+  const el = document.getElementById('step-edit-'+taskId);
+  const val = el ? el.value : '';
+  editingStepId = null;
+  await editStepText(phaseId, taskId, val);
+  render();
+}
+async function editStepText(phaseId, taskId, newText){
+  const t = plan[phaseId] && plan[phaseId].tasks.find(x=>x.id===taskId);
+  if(!t || !newText.trim() || newText.trim()===t.text) return;
+  pushUndo('ステップの へんしゅう');
+  t.text = newText.trim();
+  await saveData();
+}
+async function diagramDeleteStep(phaseId, taskId){
+  confirmDeleteStepId = null;
+  pushUndo('ステップを けしたこと');
+  await deleteTask(phaseId, taskId); // 既存関数(リストビューと共通)。リストビュー側の削除ボタンの挙動は変えない
+}
+async function confirmAddStep(topicName, idx){
+  const el = document.getElementById('add-step-input-'+idx);
+  const text = el ? el.value : '';
+  addingStepForTopic = null;
+  await addTopicStep(topicName, text);
+  render();
+}
+async function addTopicStep(topicName, text){
+  if(!text || !text.trim()) return;
+  plan.p3.tasks.push({ id:'t'+Date.now()+Math.random().toString(36).slice(2,5), text:text.trim(), done:false, due:null, topic:topicName });
+  await saveData();
+}
+
+function startRenameTopic(name){
+  editingTopic = name; render();
+  const el = document.getElementById('topic-input-'+scTopicNamesSnapshot.indexOf(name));
+  if(el){ el.focus(); el.select(); }
+}
+async function confirmRenameTopic(oldName){
+  const idx = scTopicNamesSnapshot.indexOf(oldName);
+  const el = idx>=0 ? document.getElementById('topic-input-'+idx) : null;
+  const newName = el ? el.value : oldName;
+  editingTopic = null;
+  await renameTopic(oldName, newName);
+  render();
+}
+async function renameTopic(oldName, newName){
+  newName = (newName||'').trim();
+  if(!newName || newName===oldName) return;
+  pushUndo('トピック名の へんこう');
+  ensureTopicOrder();
+  const idx = plan.topicOrder.indexOf(oldName); // 名前を書き換える前に、今の位置を覚えておく
+  PHASES_META.forEach(p=>{
+    plan[p.id].tasks.forEach(t=>{ if(t.topic===oldName) t.topic = newName; });
+  });
+  if(idx>=0) plan.topicOrder[idx] = newName;
+  else ensureTopicOrder(); // 万一 見つからなければ、通常の補完ロジックに任せる
+  await saveData();
+}
+
+/* ---- レーンの並び替え(⠿ハンドルを直接ドラッグ。Pointer Eventsでタッチ/マウス/トラックパッドを統一) ---- */
+function renumberLaneBadges(){
+  const container = document.getElementById('sc-lanes-container');
+  if(!container) return;
+  Array.from(container.children).forEach((el,i)=>{
+    const badge = el.querySelector('.sc-badge');
+    if(badge) badge.textContent = i+1;
+  });
+}
+function laneDragStart(e, idx){
+  e.preventDefault();
+  const laneEl = document.getElementById('lane-'+idx);
+  const container = document.getElementById('sc-lanes-container');
+  if(!laneEl || !container) return;
+  dragCtx = { idx, pointerId: e.pointerId };
+  try{ e.target.setPointerCapture(e.pointerId); }catch(err){}
+  laneEl.classList.add('dragging');
+  document.addEventListener('pointermove', laneDragMove);
+  document.addEventListener('pointerup', laneDragEnd);
+}
+function laneDragMove(e){
+  if(!dragCtx) return;
+  const laneEl = document.getElementById('lane-'+dragCtx.idx);
+  const container = document.getElementById('sc-lanes-container');
+  if(!laneEl || !container) return;
+  const x = e.clientX, y = e.clientY;
+  const siblings = Array.from(container.children).filter(el => el !== laneEl);
+  for(const sib of siblings){
+    const rect = sib.getBoundingClientRect();
+    if(y < rect.top - 4 || y > rect.bottom + 4) continue; // 折り返し時に段が違うものは無視
+    const mid = rect.left + rect.width/2;
+    const laneAfterSib = !!(sib.compareDocumentPosition(laneEl) & Node.DOCUMENT_POSITION_FOLLOWING);
+    if(x < mid && laneAfterSib){ container.insertBefore(laneEl, sib); renumberLaneBadges(); break; }
+    if(x > mid && !laneAfterSib){ container.insertBefore(laneEl, sib.nextSibling); renumberLaneBadges(); break; }
+  }
+}
+async function laneDragEnd(e){
+  if(!dragCtx) return;
+  const laneEl = document.getElementById('lane-'+dragCtx.idx);
+  const container = document.getElementById('sc-lanes-container');
+  document.removeEventListener('pointermove', laneDragMove);
+  document.removeEventListener('pointerup', laneDragEnd);
+  if(laneEl) laneEl.classList.remove('dragging');
+  let changed = false;
+  if(container){
+    const newOrder = Array.from(container.children).map(el => scTopicNamesSnapshot[parseInt(el.dataset.topicIdx,10)]);
+    const moved = newOrder.join(' ') !== ensureTopicOrder().join(' ');
+    if(moved){
+      pushUndo('レーンの ならびかえ');
+      plan.topicOrder = newOrder;
+      await saveData();
+      changed = true;
+    }
+  }
+  dragCtx = null;
+  render();
+}
+
+/* ---- 「新たな課題」→ 新しいステップチャートを作る ---- */
+function emptyPlan(){
+  return { p1:{tasks:[]}, p2:{tasks:[]}, p3:{tasks:[]}, p4:{tasks:[]}, topicOrder:[], newQuestion:'' };
+}
+async function archiveCurrentPlanAndStartNew(){
+  if(!plan.newQuestion || !plan.newQuestion.trim()) return;
+  pushUndo('新しい ステップチャートを 作ったこと');
+  planHistory.push({ theme, plan: JSON.parse(JSON.stringify(plan)), archivedAt: todayISO() });
+  theme = plan.newQuestion.trim();
+  plan = emptyPlan();
+  await saveData();
+  startWizard(); // 新しいゴール(theme)を確認するステップ1から、通常のウィザードへ
+}
+function syncRepeatBtn(){
+  const btn = document.getElementById('repeat-btn');
+  if(!btn) return;
+  btn.disabled = !plan.newQuestion || !plan.newQuestion.trim();
+}
+
+/* ---- 過去のステップチャート(アーカイブ)の開閉 ---- */
+function toggleArchivedPlan(idx){
+  historyOpenIdx = (historyOpenIdx===idx) ? null : idx;
+  render();
+}
+
+/* ---- 「↩️もどる」(誤操作の取り消し。ページ内メモリのみ、最大8件) ---- */
+function pushUndo(label){
+  undoStack.push({
+    label,
+    planSnap: JSON.stringify(plan),
+    themeSnap: theme,
+    historySnap: JSON.stringify(planHistory),
+  });
+  if(undoStack.length > 8) undoStack.shift();
+}
+async function undoLastChange(){
+  const entry = undoStack.pop();
+  if(!entry) return;
+  plan = JSON.parse(entry.planSnap);
+  theme = entry.themeSnap;
+  planHistory = JSON.parse(entry.historySnap);
+  editingTopic = null; editingStepId = null; addingStepForTopic = null;
+  await saveData();
+  render();
+  showToast(`「${entry.label}」を もとに もどしたよ`);
+}
+function showToast(msg, withUndo){
+  const el = document.getElementById('sc-toast');
+  if(!el) return;
+  el.textContent = msg;
+  el.classList.toggle('has-action', !!withUndo);
+  if(withUndo){
+    const b = document.createElement('button');
+    b.textContent = '↩️ もどす';
+    b.onclick = ()=>{ el.classList.remove('show'); undoLastChange(); };
+    el.appendChild(b);
+  }
+  el.classList.add('show');
+  clearTimeout(window.__scToastTimer);
+  window.__scToastTimer = setTimeout(()=>{ el.classList.remove('show'); }, 3200);
+}
+
+/* ---- 画面の実効幅に応じて横スクロール/折り返しを切り替える(けいかくタブの🪜ステップチャート表示中のみ) ---- */
+function updateWideChartClass(){
+  // けいかく画面だけ はばを 広げる(たて 720px / 広い 画面は 2れつ。CSS の body.plan-view を 参照)
+  document.body.classList.toggle('plan-view', view==='plan');
+  document.body.classList.remove('wide-chart');
+}
+window.addEventListener('resize', updateWideChartClass);
+
+/* ---- ★つぎに やること(ステップチャートの じゅんばんで、まだ おわっていない さいしょの ステップ) ---- */
+function findNextStep(){
+  const { topics, finalTask, others } = groupTasksByTopic();
+  for(const t of topics){ for(const it of t.items){ if(!it.task.done) return { ...it, where:`「${t.name}」の ステップ` }; } }
+  for(const it of others){ if(!it.task.done) return { ...it, where:'そのほかの タスク' }; }
+  if(finalTask && !finalTask.task.done) return { ...finalTask, where:'さいごの まとめ' };
+  return null;
+}
+function askDeleteStep(taskId){ confirmDeleteStepId = taskId; editingStepId = null; render(); }
+function cancelDeleteStep(){ confirmDeleteStepId = null; render(); }
+
+/* ---- ステップの 文を みじかく 見せる(レーンの 見出しと おなじ トピック名を くりかえさない) ----
+   もとの 文(task.text)は そのまま のこし、表示だけ みじかく する。シートでは もとの 文も 見せる。 */
+function shortStepText(text, topicName){
+  let s = (text||'').trim();
+  if(topicName){
+    const t = topicName.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    s = s.replace(new RegExp('^しらべた「'+t+'」を、?\\s*'), '');
+    s = s.replace(new RegExp('^'+t+'(の、|について、|について |の |を |は |が |で )'), '');
+  }
+  s = s.replace(/\s*\([^()]*\)\s*$/, '').trim();
+  return s || (text||'');
+}
+function shortFinalText(text, topicCount){
+  const m = (text||'').match(/^(.+?)を まとめて、(.+?)。(.*)$/);
+  if(m && m[1].includes('・')) return { main:`${topicCount}つを まとめて、${m[2]}`, sub:m[3].trim() };
+  return { main:text||'', sub:'' };
+}
+
+/* ---- ステップ 1つ(●を タップで できた/まだ、文を タップで そうさシート) ---- */
+function scStepHTML(phaseId, task, isFinal, topicName, laneIdx){
+  const isNext = nextStepId === task.id;
+  const cls = 'pl-step' + (task.done?' done':'') + (isNext?' now':'');
+  const label = shortStepText(task.text, topicName);
+  return `<li class="${cls}">
+    <button class="pl-dot" aria-pressed="${task.done?'true':'false'}" aria-label="${task.done?'できた(タップで もどす)':'できたら タップ'}" onclick="toggleTask('${phaseId}','${task.id}')">${task.done?'✓':''}</button>
+    <button class="pl-step-txt" onclick="openStepSheet('${phaseId}','${task.id}',${laneIdx})">${esc(label)}${isNext?'<small class="tag">★ つぎ</small>':''}${task.due?`<small class="due">${formatDue(task.due)}</small>`:''}</button>
+  </li>`;
+}
+
+/* ---- レーン(トピックの 列) ---- */
+function scLaneHTML(topic, idx){
+  const done = topic.items.filter(it=>it.task.done).length;
+  let html = `<div class="sc-lane" id="lane-${idx}" data-topic-idx="${idx}">
+    <div class="pl-lane-head">
+      <div class="sc-drag-handle" title="つかんで ならべかえる" aria-label="つかんで ならべかえる" onpointerdown="laneDragStart(event,${idx})">⠿</div>
+      <div class="sc-badge">${idx+1}</div>
+      ${editingTopic===topic.name
+        ? `<div class="pl-lane-title"><input id="topic-input-${idx}" value="${escapeAttr(topic.name)}" onkeydown="if(event.key==='Enter')confirmRenameTopic('${escapeAttr(topic.name)}')" onblur="confirmRenameTopic('${escapeAttr(topic.name)}')"></div>`
+        : `<button class="pl-lane-title" title="タップして 名前を かえる" onclick="startRenameTopic('${escapeAttr(topic.name)}')">${esc(topic.name)}</button>`}
+      <span class="pl-lane-count">${done}/${topic.items.length}</span>
+    </div>
+    <ul class="pl-steps">`;
+  topic.items.forEach(item=>{ html += scStepHTML(item.phaseId, item.task, false, topic.name, idx); });
+  html += `</ul>`;
+  if(addingStepForTopic === topic.name){
+    html += `<div class="pl-add-input">
+      <input id="add-step-input-${idx}" placeholder="あたらしい ステップ" onkeydown="if(event.key==='Enter')confirmAddStep('${escapeAttr(topic.name)}',${idx})">
+      <button onclick="confirmAddStep('${escapeAttr(topic.name)}',${idx})" aria-label="ふやす">＋</button>
+    </div>`;
+  } else {
+    html += `<button class="pl-add" onclick="addingStepForTopic='${escapeAttr(topic.name)}'; render(); const el=document.getElementById('add-step-input-${idx}'); if(el) el.focus();"><span class="pl-dot">＋</span>ステップを ふやす</button>`;
+  }
+  html += `</div>`;
+  return html;
+}
+
+/* ---- ステップを タップしたときの そうさシート ---- */
+let sheetStep = null; // { phaseId, taskId, laneIdx }
+let sheetMode = null; // null | 'edit' | 'confirm'
+function openStepSheet(phaseId, taskId, laneIdx){ sheetStep = { phaseId, taskId, laneIdx }; sheetMode = null; render(); }
+function closeStepSheet(){ sheetStep = null; sheetMode = null; render(); }
+function stepSheetHTML(){
+  if(!sheetStep) return '';
+  const { phaseId, taskId, laneIdx } = sheetStep;
+  const task = plan[phaseId] && plan[phaseId].tasks.find(x=>x.id===taskId);
+  if(!task){ sheetStep = null; return ''; }
+  const isFinal = !!task.isFinalSummary;
+  const topicName = task.topic || '';
+  const short = isFinal ? shortFinalText(task.text, scTopicNamesSnapshot.length).main : shortStepText(task.text, topicName);
+  const where = isFinal ? '<span class="pl-chip" style="background:var(--tint-warm);padding-left:10px">📣 さいごの まとめ</span>'
+    : topicName ? `<span class="pl-chip"><span class="n">${(laneIdx??0)+1}</span><span class="t">${esc(topicName)}</span></span>` : '<span class="pl-chip" style="padding-left:10px">🧷 そのほかの タスク</span>';
+  let body;
+  if(sheetMode==='edit'){
+    body = `<textarea id="sheet-edit" aria-label="ステップの ことば" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();saveSheetEdit()}">${esc(task.text)}</textarea>
+      <div class="row"><button class="pl-btn primary" onclick="saveSheetEdit()">✅ きめる</button><button class="pl-btn ghost" onclick="sheetMode=null; render()">やめる</button></div>`;
+  } else {
+    body = `<div class="row"><button class="pl-btn primary" onclick="sheetStep=null; jumpFromTask('${phaseId}','${taskId}')">📝 この ステップを きろくする</button></div>
+      <div class="row"><button class="pl-btn ghost" onclick="toggleTaskFromSheet()">${task.done?'↩️ まだに もどす':'✓ できた'}</button></div>
+      <div class="quiet"><button onclick="sheetMode='edit'; render(); document.getElementById('sheet-edit')?.focus()">✏️ ことばを なおす</button>${isFinal?'':`<button class="del" onclick="sheetMode='confirm'; render()">🗑️ けす</button>`}</div>
+      ${sheetMode==='confirm' ? `<div class="confirm">ほんとうに けす?<div class="row"><button class="pl-btn yes" onclick="deleteFromSheet()">けす</button><button class="pl-btn no" onclick="sheetMode=null; render()">やめる</button></div></div>` : ''}`;
+  }
+  return `<div class="sheet-scrim" onclick="closeStepSheet()"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="ステップの そうさ">
+    <div class="grab"></div>
+    <div class="where">${where}<button class="close" onclick="closeStepSheet()">とじる</button></div>
+    <h3>${esc(short)}</h3>
+    ${short!==task.text ? `<p class="full">${esc(task.text)}</p>` : ''}
+    ${body}
+  </div>`;
+}
+async function toggleTaskFromSheet(){
+  const { phaseId, taskId } = sheetStep;
+  sheetStep = null; sheetMode = null;
+  await toggleTask(phaseId, taskId);
+}
+async function saveSheetEdit(){
+  const { phaseId, taskId } = sheetStep;
+  const el = document.getElementById('sheet-edit');
+  const val = el ? el.value : '';
+  sheetStep = null; sheetMode = null;
+  await editStepText(phaseId, taskId, val);
+  render();
+  showToast('✏️ なおしたよ', true);
+}
+async function deleteFromSheet(){
+  const { phaseId, taskId } = sheetStep;
+  sheetStep = null; sheetMode = null;
+  await diagramDeleteStep(phaseId, taskId);
+  showToast('🗑️ けしたよ', true);
+}
+
+/* ---- 上の バーと「⚙️ そのほか」メニュー ---- */
+let menuOpen = false;
+function toggleMenu(){ menuOpen = !menuOpen; render(); }
+function menuAction(fn){ menuOpen = false; fn(); }
+function topbarHTML(){
+  const tabbed = (view==='plan' || view==='list' || view==='present');
+  let html = `<header class="topbar"><div class="brand">${mascotSVG(30)}<span>My たんきゅう</span></div>`;
+  if(tabbed){
+    html += `<nav class="tabs" aria-label="画面の きりかえ">
+      <button class="tab ${view==='plan'?'on':''}" onclick="switchTab('plan')">🪜 けいかく</button>
+      <button class="tab ${view==='list'?'on':''}" onclick="switchTab('list')">📔 きろく</button>
+      <button class="tab ${view==='present'?'on':''}" onclick="switchTab('present')">📣 はっぴょう</button>
+    </nav>`;
+  }
+  html += `<button class="more-btn" aria-haspopup="true" aria-expanded="${menuOpen?'true':'false'}" onclick="toggleMenu()">⚙️ そのほか</button></header>`;
+  if(menuOpen){
+    const undoTop = undoStack[undoStack.length-1];
+    const contrastOn = document.documentElement.getAttribute('data-theme')==='contrast';
+    html += `<div class="menu-scrim" onclick="toggleMenu()"></div>
+    <div class="menu-panel" role="menu">
+      <button role="menuitem" onclick="menuAction(()=>{ view='plan'; editTheme(); })">🎯 ゴールを なおす</button>
+      <button role="menuitem" onclick="menuAction(startWizard)">🧭 けいかくを 作りなおす</button>
+      <button role="menuitem" ${undoTop?'':'disabled'} onclick="menuAction(undoLastChange)">↩️ さっきの そうさを もどす${undoTop?`<span class="sub">${esc(undoTop.label)}</span>`:''}</button>
+      <div class="sep"></div>
+      <button role="menuitem" onclick="menuAction(()=>{ toggleContrast(); render(); })">🔆 見やすい いろ<span class="sub">${contrastOn?'オン':'オフ'}</span></button>
+      <button role="menuitem" onclick="menuAction(()=>{ view='gallery'; render(); })">📄 レポートを 見る・いんさつ</button>
+      <div class="sep"></div>
+      <button role="menuitem" onclick="menuAction(resetDemo)">🔄 デモを リセットする</button>
+    </div>`;
+  }
+  return html;
+}
+
+/* ---- ★つぎに やること(主役) ---- */
+function nextCardHTML(){
+  const n = findNextStep();
+  nextStepId = n ? n.task.id : null;
+  const hasAny = PHASES_META.some(p=>plan[p.id].tasks.length);
+  if(!hasAny){
+    return `<section class="pl-next"><div class="lbl">★ つぎに やること</div>
+      <div class="what">まず、けいかくを 作ろう</div>
+      <div class="pl-actions"><button class="pl-btn primary" onclick="startWizard()">🧭 ゴールから けいかくを 作る</button></div></section>`;
+  }
+  if(!n){
+    return `<section class="pl-next"><div class="lbl">★ つぎに やること</div>
+      <div class="what">ぜんぶの ステップが できたよ!🎉</div>
+      <div class="pl-actions"><button class="pl-btn primary" onclick="switchTab('present')">📣 はっぴょうの じゅんびを する</button></div></section>`;
+  }
+  const names = scTopicNamesSnapshot.length ? scTopicNamesSnapshot : groupTasksByTopic().topics.map(t=>t.name);
+  const laneIdx = n.task.topic ? names.indexOf(n.task.topic) : -1;
+  let what, where;
+  if(n.task.isFinalSummary){ what = shortFinalText(n.task.text, names.length).main; where = '📣 さいごの まとめ'; }
+  else if(laneIdx>=0){
+    what = shortStepText(n.task.text, n.task.topic);
+    const lane = groupTasksByTopic().topics[laneIdx];
+    const pos = lane ? lane.items.findIndex(it=>it.task.id===n.task.id)+1 : 0;
+    where = `<span class="pl-chip" title="${escapeAttr(n.task.topic)}"><span class="n">${laneIdx+1}</span><span class="t">${esc(n.task.topic)}</span></span> の ${pos}ばんめ`;
+  } else { what = n.task.text; where = '🧷 そのほかの タスク'; }
+  return `<section class="pl-next"><div class="lbl">★ つぎに やること</div>
+    <div class="what">${esc(what)}</div>
+    <div class="where">${where}</div>
+    <div class="pl-actions">
+      <button class="pl-btn primary" onclick="jumpFromTask('${n.phaseId}','${n.task.id}')">📝 きろくする</button>
+      <button class="pl-btn ghost" onclick="toggleTask('${n.phaseId}','${n.task.id}')">✓ できた</button>
+    </div></section>`;
+}
+
+/* ---- 🪜 ステップチャート ---- */
+function diagramPlanHTML(){
+  const { topics, finalTask, others } = groupTasksByTopic();
+  scTopicNamesSnapshot = topics.map(t=>t.name);
+  if(nextStepId===null){ const n = findNextStep(); nextStepId = n ? n.task.id : null; }
+
+  let html = `<div class="pl-sec"><h2>🪜 ステップチャート</h2>${topics.length>1?'<p class="hint">⠿ を つかむと ならべかえ</p>':''}</div>`;
+  if(topics.length===0){
+    html += `<div class="sc-empty"><div class="sc-empty-emoji">🗺️</div><div class="sc-empty-txt">まだ トピックが ないよ。<br>「🧭 ゴールから けいかくを 作る」で、まず トピックを きめてみよう。</div></div>`;
+    return html;
+  }
+  html += `<div class="pl-chart-goal">🎯 ${esc(theme)}</div><div class="pl-down" aria-hidden="true">↓</div>`;
+  html += `<div class="pl-lanes" id="sc-lanes-container">`;
+  topics.forEach((topic,idx)=>{ html += scLaneHTML(topic, idx); });
+  html += `</div>`;
+
+  if(finalTask){
+    const f = shortFinalText(finalTask.task.text, topics.length);
+    const isNext = nextStepId === finalTask.task.id;
+    html += `<div class="pl-join" aria-hidden="true"><svg width="240" height="34" viewBox="0 0 240 34"><path d="M20 0 V10 Q20 18 40 18 H200 Q220 18 220 10 V0 M120 0 V30" stroke="#E4D5B8" stroke-width="3" fill="none"/><path d="M113 24 L120 32 L127 24" stroke="#E4D5B8" stroke-width="3" fill="none" stroke-linecap="round"/></svg></div>
+    <div class="pl-final ${finalTask.task.done?'done':''}">
+      <button class="pl-dot" aria-pressed="${finalTask.task.done?'true':'false'}" aria-label="できたら タップ" onclick="toggleTask('${finalTask.phaseId}','${finalTask.task.id}')">${finalTask.task.done?'✓':''}</button>
+      <button class="pl-step-txt" onclick="openStepSheet('${finalTask.phaseId}','${finalTask.task.id}',null)">📣 ${esc(f.main)}${isNext?'<small>★ つぎ</small>':''}${f.sub?`<small>${esc(f.sub)}</small>`:''}</button>
+    </div>`;
+  }
+
+  const finalDone = finalTask && finalTask.task.done;
+  if(finalDone || (plan.newQuestion && plan.newQuestion.trim())){
+    html += `<div class="pl-loop">
+      <div class="h">🔁 あたらしい かだい</div>
+      <p>わかったことから 生まれた、つぎの ぎもんを 書こう。いまの ステップチャートは「これまでの ステップチャート」に のこして、あたらしく 作りはじめるよ。</p>
+      <textarea id="newq-input" placeholder="つぎに しらべたい ぎもん" oninput="plan.newQuestion=this.value; syncRepeatBtn();" onblur="saveData()">${esc(plan.newQuestion||'')}</textarea>
+      <button class="pl-btn primary" style="width:100%" id="repeat-btn" ${(plan.newQuestion&&plan.newQuestion.trim())?'':'disabled'} onclick="archiveCurrentPlanAndStartNew()">🔁 この かだいで 新しい ステップチャートを 作る</button>
+    </div>`;
+  } else {
+    html += `<div class="pl-loop teaser"><div class="h">🔁 あたらしい かだい</div><p>さいごの まとめが できたら、ここで つぎの ぎもんを 書けるよ。</p></div>`;
+  }
+
+  if(others.length){
+    const od = others.filter(o=>o.task.done).length;
+    html += `<details class="pl-more"><summary>🧷 そのほかの タスク<span class="c">${others.length}こ(${od}こ できた)</span></summary><div class="pl-body">`;
+    html += others.map(({phaseId,task})=>`<div class="task-row ${task.done?'done':''}">
+      <div class="chk ${task.done?'checked':''}" role="button" aria-label="できた" onclick="toggleTask('${phaseId}','${task.id}')">${task.done?'✓':''}</div>
+      <div class="task-txt" style="cursor:pointer" onclick="openStepSheet('${phaseId}','${task.id}',null)">${esc(task.text)}</div>
+      ${task.due?`<div class="task-due">${formatDue(task.due)}</div>`:''}
+    </div>`).join('');
+    html += `</div></details>`;
+  }
+
+  if(planHistory.length){
+    html += `<details class="pl-more"><summary>📚 これまでの ステップチャート<span class="c">${planHistory.length}こ</span></summary><div class="pl-body">`;
+    planHistory.forEach((h,idx)=>{
+      const open = historyOpenIdx === idx;
+      html += `<div class="sc-archive-item">
+        <button class="sc-archive-head" onclick="toggleArchivedPlan(${idx})">${open?'▾':'▸'} 🎯 ${esc(h.theme)}</button>`;
+      if(open){
+        const grouped = groupTasksByTopic(h.plan);
+        html += `<div class="sc-archive-body">`;
+        grouped.topics.forEach((t2,i2)=>{
+          html += `<div class="sc-archive-lane"><b>${i2+1}. ${esc(t2.name)}</b><ul>` +
+            t2.items.map(it=>`<li>${it.task.done?'✅':'⬜'} ${esc(shortStepText(it.task.text, t2.name))}</li>`).join('') + `</ul></div>`;
+        });
+        if(grouped.finalTask){ html += `<div class="sc-archive-final">📣 ${esc(grouped.finalTask.task.text)}</div>`; }
+        html += `</div>`;
+      }
+      html += `</div>`;
+    });
+    html += `</div></details>`;
+  }
+  return html;
+}
+
+/* ---- けいかく画面 ぜんたい(たて:1れつ / 広い 画面:左に ゴールと つぎ、右に チャート) ---- */
+function planGoalHTML(){
+  const all = PHASES_META.flatMap(p=>plan[p.id].tasks);
+  const done = all.filter(t=>t.done).length;
+  const pct = all.length ? Math.round(done/all.length*100) : 0;
+  let html = `<div class="pl-goal-label">🎯 ゴール${editingTheme?'':'<button onclick="editTheme()">✏️ なおす</button>'}</div>`;
+  if(editingTheme){
+    html += `<div class="pl-goal-edit"><input id="theme-input" value="${escapeAttr(theme)}" aria-label="ゴール" onkeydown="if(event.key==='Enter')saveTheme()"><button class="pl-btn primary" style="flex:none" onclick="saveTheme()">ほぞん</button></div>`;
+  } else {
+    html += `<div class="pl-goal">${esc(theme)}</div>`;
+  }
+  if(all.length){
+    html += `<div class="pl-progress"><div class="bar"><i style="width:${pct}%"></i></div><span><b>${done}</b> / ${all.length} ステップ できた</span></div>`;
+  }
+  return html;
+}
+function renderPlanView(){
+  const chart = diagramPlanHTML(); // さきに 作って、レーンの じゅんばん(scTopicNamesSnapshot)と ★つぎ を きめる
+  let html = `<div class="pl-layout"><div class="pl-side">`;
+  html += planGoalHTML();
+  html += nextCardHTML();
+  html += `<div class="pl-week">${calendarHTML()}</div>`;
+  html += `</div><div class="pl-main">${chart}</div></div>`;
+  html += stepSheetHTML();
+  return html;
+}
+
+/* ------------------------------------------------------------
+   8. ゴールから けいかくを 作る ウィザード
+   ------------------------------------------------------------ */
+function startWizard(){ wizardStep=1; wizardItems=[]; wizardError=''; aiSuggestions=null; aiLoading=false; aiError=''; view='wizard'; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+function wizardCancel(){ wizardStep=0; wizardItems=[]; wizardError=''; view='plan'; render(); }
+function wizardBack(){ if(wizardStep>1){ wizardStep--; render(); } else { wizardCancel(); } }
+function wizardNext(){
+  if(wizardStep===2 && wizardItems.length===0){ wizardError='ひとつは 入れてみよう!'; render(); return; }
+  wizardError='';
+  wizardStep++;
+  render();
+}
+function wizardAddItem(){
+  const el = document.getElementById('wiz-new-item');
+  const text = el.value.trim();
+  if(!text) return;
+  wizardItems.push({ id:'w'+Date.now(), text, phaseId:DEFAULT_PHASE, due:null });
+  wizardError='';
+  el.value='';
+  render();
+}
+async function fetchAISuggestions(){
+  aiLoading = true; aiError=''; render();
+  try{
+    const prompt = `あなたは、小学4〜6年生の「総合的な学習の時間」の探究学習を支援するアシスタントです。
+次のテーマについて、児童が実際に調べる切り口を6つ、考えてください。
+
+テーマ:「${theme}」
+
+条件:
+・小学4〜6年生が読める、やさしい言葉づかいにすること(むずかしい漢字は使わない、必要なら ひらがなに すること)
+・一般論ではなく、このテーマの内容に そくした、具体的な調べ方にすること(テーマに出てくる ものごとの名前を いかすこと)
+・1つにつき25文字くらいの短い文にすること
+・6つは、それぞれ ちがう視点(たとえば しくみ、人の話、くらべる、数字、れきし、みらい など)から考えること
+・出力は JSON配列の文字列だけに すること。説明や前置き、コードブロックの記号は いっさい ふくめないこと。
+例: ["文1","文2","文3","文4","文5","文6"]`;
+
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 1000,
+        messages: [{ role:"user", content: prompt }],
+      })
+    });
+    const data = await response.json();
+    const textBlock = (data.content||[]).find(c=>c.type==='text');
+    let raw = textBlock ? textBlock.text : '';
+    raw = raw.replace(/```json|```/g,'').trim();
+    const arr = JSON.parse(raw);
+    if(!Array.isArray(arr) || arr.length===0) throw new Error('unexpected format');
+    aiSuggestions = arr.filter(x=>typeof x==='string' && x.trim()).slice(0,6);
+  } catch(e){
+    console.error('AI suggestion error', e);
+    aiError = 'うまく 作れなかったよ。もう いちど ためしてね。';
+    aiSuggestions = null;
+  }
+  aiLoading = false;
+  render();
+}
+function wizardAddSuggestion(text){
+  if(wizardItems.some(x=>x.text===text)) return;
+  wizardItems.push({ id:'w'+Date.now()+Math.random().toString(36).slice(2,5), text, phaseId:DEFAULT_PHASE, due:null });
+  wizardError='';
+  render();
+}
+function wizardRemoveItem(id){ wizardItems = wizardItems.filter(x=>x.id!==id); render(); }
+function wizardMove(id, dir){
+  const idx = wizardItems.findIndex(x=>x.id===id);
+  const newIdx = idx+dir;
+  if(newIdx<0 || newIdx>=wizardItems.length) return;
+  [wizardItems[idx], wizardItems[newIdx]] = [wizardItems[newIdx], wizardItems[idx]];
+  render();
+}
+function wizardUpdatePhase(id, phaseId){ const it = wizardItems.find(x=>x.id===id); if(it) it.phaseId = phaseId; }
+function wizardUpdateDue(id, due){ const it = wizardItems.find(x=>x.id===id); if(it) it.due = due || null; }
+async function wizardFinish(){
+  // それぞれの トピックは、5つの ステップの タスクを 作る
+  // ①調べ方を考える ②調べる(p2) → ③目的に合うか分ける ④比べて自分の考えをもつ(p3, ベン図が使える) → ⑤まとめる(p4)
+  wizardItems.forEach(it=>{
+    const stamp = 't'+Date.now()+Math.random().toString(36).slice(2,5);
+    plan.p2.tasks.push({ id:stamp+'a', text:`${it.text}の、しらべ方を 考える(インタビュー・アンケート・やってみる など)`, done:false, due:it.due||null, topic:it.text });
+    plan.p2.tasks.push({ id:stamp+'b', text:`${it.text}を しらべる`, done:false, due:it.due||null, topic:it.text });
+    plan.p3.tasks.push({ id:stamp+'c', text:`しらべた「${it.text}」を、もくてきに 合うか 分ける`, done:false, due:null, topic:it.text });
+    plan.p3.tasks.push({ id:stamp+'d', text:`${it.text}について、くらべて 自分の考えを もつ`, done:false, due:null, suggestTool:'venn', topic:it.text });
+    plan.p4.tasks.push({ id:stamp+'e', text:`${it.text}について まとめる`, done:false, due:null, topic:it.text });
+  });
+  // さいごに、ぜんぶの トピックを まとめる タスクを「まとめる・はっぴょうする」に 1つ作る
+  if(wizardItems.length){
+    const combined = wizardItems.map(it=>it.text).join('・');
+    plan.p4.tasks.push({ id:'t'+Date.now()+Math.random().toString(36).slice(2,5), text:`${combined}を まとめて、はっぴょうする。自分に できることも 書こう。`, done:false, due:null, isFinalSummary:true });
+    // 🪜ステップチャートの レーンの並び順(plan.topicOrder)に、確定した じゅんで 追記する
+    if(!plan.topicOrder) plan.topicOrder = [];
+    wizardItems.forEach(it=>{ if(!plan.topicOrder.includes(it.text)) plan.topicOrder.push(it.text); });
+  }
+  wizardStep=0; wizardItems=[]; wizardError='';
+  await saveData();
+  view='plan';
+  render();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ------------------------------------------------------------
+   9. せいちょうカード・はっぴょう下書き
+   ------------------------------------------------------------ */
+function extractQuestion(wn){
+  if(!wn) return '(まだ きろくが ないよ)';
+  const idx = wn.indexOf('→');
+  return (idx>=0 ? wn.slice(0,idx) : wn).trim();
+}
+function growthCardHTML(){
+  if(entries.length===0){
+    return `<div class="growth-wrap"><div class="growth-label">🌱 たんきゅうの せいちょう</div><div class="growth-note">きろくが たまると、さいしょと いまの ぎもんを くらべられるようになるよ。</div></div>`;
+  }
+  const sorted = [...entries].sort((a,b)=>a.date.localeCompare(b.date));
+  const first = sorted[0], last = sorted[sorted.length-1];
+  let html = `<div class="growth-wrap"><div class="growth-label">🌱 たんきゅうの せいちょう</div><div class="growth-row">
+    <div class="growth-col"><div class="gc-tag">さいしょ(${formatRelative(first.date)})</div><div class="gc-txt">${esc(extractQuestion(first.wonderNext))}</div></div>
+    <div class="growth-arrow">→</div>
+    <div class="growth-col"><div class="gc-tag">いま(${formatRelative(last.date)})</div><div class="gc-txt">${esc(extractQuestion(last.wonderNext))}</div></div>
+  </div>`;
+  if(sorted.length<2){ html += `<div class="growth-note">きろくが もっと たまると、へんかが よく見えるようになるよ。</div>`; }
+  html += `</div>`;
+  return html;
+}
+function buildDraft(){
+  const sorted = [...entries].sort((a,b)=>a.date.localeCompare(b.date));
+  const firstQ = sorted.length ? extractQuestion(sorted[0].wonderNext) : '';
+  const lastQ = sorted.length ? extractQuestion(sorted[sorted.length-1].wonderNext) : '';
+  const learnedLines = sorted.filter(e=>e.learned).map(e=>'・'+e.learned).join('\n');
+  const intro = firstQ
+    ? `わたしは、「${theme}」について たんきゅうしました。きっかけは、「${firstQ}」と ぎもんに 思ったからです。`
+    : `わたしは、「${theme}」について たんきゅうしました。`;
+  const body = learnedLines || '(きろくの「わかったこと」が、ここに ならぶよ)';
+  const outro = lastQ
+    ? `たんきゅうを 通して、あたらしく「${lastQ}」という ぎもんが 生まれました。これからも しらべつづけて、まとめた ことを つたえていきたいです。`
+    : `これからも たんきゅうを つづけて、まとめた ことを つたえていきたいです。`;
+  return {intro, body, outro};
+}
+async function generateDraft(){
+  draft = buildDraft();
+  await saveData();
+  render();
+}
+async function regenerateDraft(){
+  if(confirm('作りなおすと、いまの 下書きは 上書きされるよ。よろしい?')){
+    draft = buildDraft();
+    savedFlash = false;
+    await saveData();
+    render();
+  }
+}
+async function saveDraftEdits(){
+  draft = {
+    intro: document.getElementById('d-intro').value,
+    body: document.getElementById('d-body').value,
+    outro: document.getElementById('d-outro').value,
+  };
+  savedFlash = true;
+  await saveData();
+  render();
+  setTimeout(()=>{ savedFlash=false; const el=document.querySelector('.save-flash'); if(el) el.classList.remove('show'); }, 2000);
+}
+function downloadDraft(){
+  if(!draft) return;
+  const text = `【はじめ】\n${draft.intro}\n\n【なか】\n${draft.body}\n\n【おわり】\n${draft.outro}`;
+  const blob = new Blob([text], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'はっぴょうメモ.txt';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/* ------------------------------------------------------------
+   10. render() 本体と、画面ごとの描画関数
+   ------------------------------------------------------------ */
+function renderWizardView(){
+  let html = themeCardHTML();
+  html += `<div class="section-title">🧭 ゴールから けいかくを 作る(ステップ ${wizardStep}/3)</div>`;
+
+  if(wizardStep===1){
+    html += `<div class="wiz-goal-box">🎯 ゴール<br>${theme}</div>`;
+    html += `<div class="empty-state"><div class="emoji">🪜</div><div class="txt">この ゴールに たどりつくために、<br>なにが ひつようか、つぎの ステップで 考えてみよう。</div></div>`;
+    html += `<div class="btn-row"><button class="cta secondary" onclick="wizardCancel()">やめる</button><button class="cta" onclick="wizardNext()">つぎへ</button></div>`;
+  }
+  else if(wizardStep===2){
+    html += `<div class="wiz-goal-box">🎯 ゴール<br>${theme}</div>`;
+    html += `<div class="wiz-arrow-down">↓ しらべることを 3つほど きめよう ↓</div>`;
+    html += `<div class="wiz-branches">`;
+    html += wizardItems.length ? wizardItems.map(it=>`<div class="wiz-chip">${esc(it.text)}<button onclick="wizardRemoveItem('${it.id}')">✕</button></div>`).join('')
+      : `<div class="next-empty">まだ ないよ。下から えらぶか、じぶんで 考えて ついかしよう。</div>`;
+    html += `</div>`;
+    if(wizardItems.length===3){ html += `<div class="growth-note" style="color:var(--forest-deep);font-weight:800;">✅ ちょうど 3つ! いい かずだよ</div>`; }
+    else { html += `<div class="growth-note">今 ${wizardItems.length}つ(3つくらいが おすすめだよ)</div>`; }
+
+    html += `<div class="section-title">✨ AIに テーマに ぴったりの れいを 考えてもらう</div>`;
+    html += `<button class="cta secondary" onclick="fetchAISuggestions()" ${aiLoading?'disabled':''}>${aiLoading?'⏳ かんがえちゅう...':'✨ れいを 考えてもらう'}</button>`;
+    if(aiError){ html += `<div class="form-error show" style="margin-top:10px;">${aiError}</div>`; }
+    if(aiSuggestions){
+      html += `<div class="wiz-branches" style="margin-top:12px;">`;
+      html += aiSuggestions.map(s=>`<button class="wiz-suggest-chip" onclick="wizardAddSuggestion('${escapeAttr(s)}')">＋ ${esc(s)}</button>`).join('');
+      html += `</div>`;
+    }
+
+    html += `<div class="section-title">💡 きほんの れい</div>`;
+    html += `<div class="wiz-branches">`;
+    const topic = extractTopic(theme);
+    const dynamicSuggestions = WIZARD_ANGLES.map(a=>`${topic}について、${a}`);
+    html += dynamicSuggestions.map(s=>`<button class="wiz-suggest-chip" onclick="wizardAddSuggestion('${escapeAttr(s)}')">＋ ${esc(s)}</button>`).join('');
+    html += `</div>`;
+
+    html += `<div class="section-title">✏️ じぶんで 考える</div>`;
+    html += `<div class="add-task-row">
+      <input type="text" id="wiz-new-item" placeholder="れい: ねだんの きめかた">
+      <button onclick="wizardAddItem()">＋</button>
+    </div>`;
+    if(wizardError){ html += `<div class="form-error show">${wizardError}</div>`; }
+    html += `<div class="btn-row"><button class="cta secondary" onclick="wizardBack()">もどる</button><button class="cta" onclick="wizardNext()">つぎへ</button></div>`;
+  }
+  else if(wizardStep===3){
+    html += `<div class="section-title">じゅんばんと きげんを きめよう</div>`;
+    html += `<div class="empty-state" style="padding:16px 18px;text-align:left;"><div class="txt">この ${wizardItems.length}つは、それぞれ つぎの 5つの ステップで すすめるよ。<br>①しらべ方を 考える → ②しらべる → ③もくてきに 合うか 分ける → ④くらべて 自分の考えを もつ(ベン図が つかえるよ) → ⑤まとめる。<br>さいごに、ぜんぶを あわせて「📣まとめる・はっぴょうする」に なるよ。</div></div>`;
+    html += wizardItems.map((it,idx)=>`
+      <div class="wiz-item-card">
+        <div class="wiz-item-row">
+          <div class="wiz-updown">
+            <button onclick="wizardMove('${it.id}',-1)" ${idx===0?'disabled':''}>▲</button>
+            <button onclick="wizardMove('${it.id}',1)" ${idx===wizardItems.length-1?'disabled':''}>▼</button>
+          </div>
+          <div class="task-txt">${esc(it.text)}</div>
+          <button class="task-del" onclick="wizardRemoveItem('${it.id}')">✕</button>
+        </div>
+        <div class="wiz-item-controls">
+          <input type="date" value="${it.due||''}" onchange="wizardUpdateDue('${it.id}', this.value)">
+          <span class="hint" style="margin:0;align-self:center;">までに しらべる</span>
+        </div>
+      </div>`).join('');
+    if(wizardItems.length){
+      html += `<div class="wiz-item-card" style="background:var(--tint-blue);border-color:var(--sky);">
+        <div class="field-label" style="margin-bottom:4px;"><span class="fi">📣</span>さいごに できる タスク</div>
+        <div class="task-txt">${esc(wizardItems.map(it=>it.text).join('・'))}を まとめて、はっぴょうする。自分に できることも 書こう。</div>
+      </div>`;
+    }
+    html += `<div class="btn-row"><button class="cta secondary" onclick="wizardBack()">もどる</button><button class="cta" onclick="wizardFinish()">✅ けいかくを 作る</button></div>`;
+  }
+  return html;
+}
+
+function renderListView(){
+  let html = `<button class="cta secondary" onclick="openGallery('list')">📄 レポートを まとめて 見る</button>`;
+
+  const streak = computeStreak();
+  html += `<div class="stats-row">
+    <div class="stat-card"><div class="num">🔥 ${streak}</div><div class="lbl">れんぞく にっすう</div></div>
+    <div class="stat-card"><div class="num">📔 ${entries.length}</div><div class="lbl">ぜんぶの きろく</div></div>
+  </div>`;
+  // きろくタブは「ふりかえり・一覧」を主役にする: せいちょうカード→週間カレンダー→きろく一覧の じゅんで、まず 見返せるように する
+  html += growthCardHTML();
+  html += calendarHTML();
+
+  html += `<div class="section-title">これまでの きろく</div>`;
+  if(entries.length===0){
+    html += `<div class="empty-state"><div class="emoji">📔</div><div class="txt">まだ きろくが ないよ。<br>さいしょの たんけんを かいてみよう!</div></div>`;
+  } else {
+    const sorted = [...entries].sort((a,b)=> b.date.localeCompare(a.date));
+    html += sorted.map(e=>{
+      const atts = e.attachments || [];
+      const first = atts[0];
+      const thumb = first ? (first.type==='graph' ? '📊' : first.type==='venn' ? '🔵' : `<img src="${first.dataUrl}">`) : '📝';
+      const extraBadge = atts.length>1 ? `<div style="position:absolute;bottom:2px;right:2px;background:var(--coral);color:#fff;font-size:var(--text-xs);font-weight:800;border-radius:var(--radius-pill);padding:1px 5px;">+${atts.length-1}</div>` : '';
+      return `<div class="entry-card" onclick="openDetail('${e.id}')">
+        <div class="entry-thumb">${thumb}${extraBadge}</div>
+        <div class="entry-body">
+          <div class="entry-date">${formatRelative(e.date)}</div>
+          <div class="entry-preview">${esc(e.learned || e.wonderNext || e.searched || '')}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // 「きょうの記録を書く」ボタンは、けいかく側の📝からも書けるので、ここでは 一覧の あとに 控えめに 置く
+  const hasToday = entries.some(e=>e.date===todayISO());
+  if(hasToday){
+    const todayEntry = entries.find(e=>e.date===todayISO());
+    html += `<button class="cta done" onclick="openDetail('${todayEntry.id}')">✅ きょうは きろくずみ・見てみる</button>`;
+  } else {
+    html += `<button class="cta secondary" onclick="openNew()">✏️ きょうの たんけんを きろくする</button>`;
+  }
+
+  html += `<div class="footer-links"><button onclick="resetDemo()">🔄 デモを リセットする</button></div>`;
+  return html;
+}
+
+function renderPresentView(){
+  let html = `<div class="stats-row">
+    <div class="stat-card"><div class="num">📔 ${entries.length}</div><div class="lbl">きろくの かず</div></div>
+    <div class="stat-card"><div class="num">📅 ${new Set(entries.map(e=>e.date)).size}</div><div class="lbl">たんきゅうした 日</div></div>
+    <div class="stat-card"><div class="num">📷 ${entries.reduce((n,e)=>n+((e.attachments||[]).length),0)}</div><div class="lbl">きろくの そざいの かず</div></div>
+  </div>`;
+  html += growthCardHTML();
+
+  if(!draft){
+    html += `<div class="empty-state">
+      <div class="emoji">📣</div>
+      <div class="txt">きろくを もとに、はっぴょうの<br>下書きを 作ることが できるよ。</div>
+    </div>`;
+    html += `<button class="cta" onclick="generateDraft()">✨ 下書きを 作る</button>`;
+  } else {
+    html += `<div class="section-title">✏️ はっぴょうの 下書き(じぶんの ことばに 書きかえて いいよ)</div>`;
+    html += `<div class="save-flash ${savedFlash?'show':''}">✅ ほぞんしたよ!</div>`;
+    html += fieldCard('🚩','はじめ(テーマと きっかけ)','d-intro', draft.intro);
+    html += fieldCard('📖','なか(わかったこと)','d-body', draft.body, true);
+    html += fieldCard('🎯','おわり(これから)','d-outro', draft.outro);
+    html += `<div class="draft-actions">
+      <button onclick="saveDraftEdits()">💾 へんしゅうを ほぞん</button>
+      <button onclick="regenerateDraft()">🔄 作りなおす</button>
+      <button onclick="downloadDraft()">📄 テキストで ほぞん</button>
+    </div>`;
+  }
+  return html;
+}
+
+// 記録編集フォームの「添付」パート: 選んでいる attachMode ごとの描画
+function renderEditAttachDrawing(){
+  let html = `<div class="field-card">
+    <div class="field-label"><span class="fi">✏️</span>${editingAttachId?'図を つづける':'図をかく'}</div>
+    <div class="draw-tools">
+      <button type="button" class="draw-color ${drawMode==='pen'&&drawColor==='#2B2118'?'active':''}" style="background:#2B2118" onclick="setDrawColor('#2B2118')"></button>
+      <button type="button" class="draw-color ${drawMode==='pen'&&drawColor==='#E2542D'?'active':''}" style="background:#E2542D" onclick="setDrawColor('#E2542D')"></button>
+      <button type="button" class="draw-color ${drawMode==='pen'&&drawColor==='#3E8FB0'?'active':''}" style="background:#3E8FB0" onclick="setDrawColor('#3E8FB0')"></button>
+      <button type="button" class="draw-color ${drawMode==='pen'&&drawColor==='#1F5D50'?'active':''}" style="background:#1F5D50" onclick="setDrawColor('#1F5D50')"></button>
+      <button type="button" class="draw-size ${drawSize===3?'active':''}" onclick="setDrawSize(3)">ほそい</button>
+      <button type="button" class="draw-size ${drawSize===8?'active':''}" onclick="setDrawSize(8)">ふとい</button>
+    </div>
+    <div class="draw-tools">
+      <button type="button" class="draw-mode-btn ${drawMode==='eraser'?'active':''}" onclick="setDrawMode('eraser')">🧹 なぞって けす</button>
+      <button type="button" class="draw-mode-btn ${drawMode==='object-eraser'?'active':''}" onclick="setDrawMode('object-eraser')">👆 せんを えらんで けす</button>
+      <button type="button" class="draw-clear" onclick="clearAllStrokes()">🗑️ ぜんぶ けす</button>
+    </div>
+    <canvas id="draw-canvas" width="400" height="280" style="width:100%;touch-action:none;background:#fff;border:2px solid var(--line);border-radius:var(--radius-md);display:block;"></canvas>
+  </div>`;
+  html += `<div class="btn-row"><button class="cta secondary" onclick="cancelDrawing()">やめる</button><button class="cta" onclick="finishDrawing()">✅ できた!</button></div>`;
+  return html;
+}
+
+function renderEditAttachDrawingChoice(){
+  const existingDrawings = tempAttachments.filter(a=>a.type==='drawing');
+  let html = `<div class="field-card">
+    <div class="field-label"><span class="fi">✏️</span>図をかく</div>
+    <div class="empty-state" style="padding:14px 16px;text-align:left;margin-bottom:12px;"><div class="txt">前に かいた 図が あるよ。つづきを かく? それとも 新しく もう いちまい かく?</div></div>`;
+  html += existingDrawings.map(a=>`
+    <div class="attach-card">
+      <div class="attach-thumb"><img src="${a.dataUrl}"></div>
+      <div class="attach-body"><div class="attach-type">✏️ 図</div></div>
+      <button class="mini-btn" onclick="continueDrawing('${a.id}')">つづきを かく</button>
+    </div>`).join('');
+  html += `<button type="button" class="cta secondary" style="margin-top:6px" onclick="chooseNewDrawing()">🆕 新しく もう いちまい かく</button>`;
+  html += `</div>`;
+  html += `<div class="btn-row"><button class="cta secondary" onclick="cancelDrawingChoice()">やめる</button></div>`;
+  return html;
+}
+
+function renderEditAttachGraph(){
+  const rec = computeRecommendedChartType(attachGraphRows);
+  if(!attachGraphUserPicked){ attachGraphChartType = rec; }
+  let html = `<div class="field-card">
+    <div class="field-label"><span class="fi">📊</span>${editingGraphAttachId?'グラフを へんしゅう':'グラフを作る'}</div>
+    <div class="hint" style="margin-bottom:8px;">① まず、グラフの しゅるいを えらぼう</div>
+    <div class="draw-tools" style="margin-bottom:4px;">`;
+  html += ['bar','pie','line'].map(t=>{
+    const labelMap = {bar:'📊 ぼうグラフ', pie:'🥧 円グラフ', line:'📈 おれ線グラフ'};
+    const isRec = t===rec;
+    const isActive = t===attachGraphChartType;
+    return `<button type="button" class="draw-mode-btn ${isActive?'active':''}" onclick="setGraphChartType('${t}')">${labelMap[t]}${isRec?' ✨':''}</button>`;
+  }).join('');
+  html += `</div>
+    <div class="hint" style="margin-bottom:14px;">✨ = データの形からの おすすめ</div>
+    <div class="hint" style="margin-bottom:8px;">② 「こたえ」を 入れて、＋ボタンで 1つずつ 数えよう</div>`;
+  html += attachGraphRows.map((r,idx)=>`
+    <div class="graph-row">
+      <input type="text" placeholder="こたえ(れい:りんご)" value="${escapeAttr(r.label)}" oninput="updateGraphRow(${idx},'label',this.value)">
+      <div class="stepper">
+        <button type="button" onclick="stepGraphValue(${idx},-1)">－</button>
+        <span class="stepper-val">${parseFloat(r.value)||0}</span>
+        <button type="button" onclick="stepGraphValue(${idx},1)">＋</button>
+      </div>
+      <button type="button" onclick="removeGraphRow(${idx})">✕</button>
+    </div>`).join('');
+  html += `<button type="button" class="mini-btn" style="margin-top:4px" onclick="addGraphRow()">＋ こたえを ふやす</button>`;
+  html += `<div class="hint" style="margin:14px 0 8px;">③ できあがりの グラフ</div>`;
+  if(attachGraphTitle.trim()){ html += `<div class="chart-title">${esc(attachGraphTitle.trim())}</div>`; }
+  html += `<div id="graph-preview">${buildChartSVG(attachGraphChartType, attachGraphRows, attachGraphUnit)}</div>`;
+  html += `<div class="hint" style="margin-top:14px;">グラフに 名前や たんいを つけたいときは(にんい)</div>
+    <input type="text" id="graph-title" value="${escapeAttr(attachGraphTitle)}" oninput="updateGraphTitle(this.value)" placeholder="グラフの だいめい れい: すきな くだもの しらべ" style="width:100%;border:2px solid var(--line);border-radius:var(--radius-md);padding:8px 11px;font-family:inherit;font-size:var(--text-sm);font-weight:600;margin-bottom:8px;">
+    <input type="text" id="graph-unit" value="${escapeAttr(attachGraphUnit)}" oninput="updateGraphUnit(this.value)" placeholder="たんい れい: 人、回、こ、cm" style="width:100%;border:2px solid var(--line);border-radius:var(--radius-md);padding:8px 11px;font-family:inherit;font-size:var(--text-sm);font-weight:600;">
+  </div>`;
+  if(formError){ html += `<div class="form-error show">${formError}</div>`; }
+  html += `<div class="btn-row"><button class="cta secondary" onclick="cancelGraph()">やめる</button><button class="cta" onclick="finishGraph()">✅ できた!</button></div>`;
+  return html;
+}
+
+function renderEditAttachVenn(){
+  let html = `<div class="field-card">
+    <div class="field-label"><span class="fi">🔵</span>${editingVennAttachId?'ベン図を へんしゅう':'ベン図で くらべる'}</div>
+    <div class="hint" style="margin-bottom:8px;">① くらべる 2つの ものの 名前を 入れよう</div>
+    <div class="graph-row">
+      <input type="text" placeholder="Aの 名前(れい: りんご)" value="${escapeAttr(attachVennLabelA)}" oninput="updateVennLabelA(this.value)">
+      <input type="text" placeholder="Bの 名前(れい: みかん)" value="${escapeAttr(attachVennLabelB)}" oninput="updateVennLabelB(this.value)">
+    </div>
+    <div class="hint" style="margin:14px 0 8px;">② あてはまる ことを、1行に 1こずつ 書こう</div>
+    <div class="field-label" style="font-size:var(--text-xs);margin-bottom:4px;">${esc(attachVennLabelA||'A')}だけ</div>
+    <textarea id="venn-only-a" oninput="updateVennOnlyA(this.value)" style="min-height:56px;">${esc(attachVennOnlyAText)}</textarea>
+    <div class="field-label" style="font-size:var(--text-xs);margin:10px 0 4px;">${esc(attachVennLabelB||'B')}だけ</div>
+    <textarea id="venn-only-b" oninput="updateVennOnlyB(this.value)" style="min-height:56px;">${esc(attachVennOnlyBText)}</textarea>
+    <div class="field-label" style="font-size:var(--text-xs);margin:10px 0 4px;">りょうほう</div>
+    <textarea id="venn-both" oninput="updateVennBoth(this.value)" style="min-height:56px;">${esc(attachVennBothText)}</textarea>
+    <div class="hint" style="margin:14px 0 8px;">③ できあがりの ベン図</div>
+    <div id="venn-preview">${buildVennSVG(attachVennLabelA, attachVennLabelB, splitVennText(attachVennOnlyAText), splitVennText(attachVennOnlyBText), splitVennText(attachVennBothText))}</div>
+  </div>`;
+  if(formError){ html += `<div class="form-error show">${formError}</div>`; }
+  html += `<div class="btn-row"><button class="cta secondary" onclick="cancelVenn()">やめる</button><button class="cta" onclick="finishVenn()">✅ できた!</button></div>`;
+  return html;
+}
+
+function renderEditAttachWeb(){
+  let html = `<div class="field-card">
+    <div class="field-label"><span class="fi">🌐</span>Webから いんよう</div>
+    <textarea id="web-text" placeholder="しらべた ページから、だいじな ところを みじかく 書きうつそう" style="min-height:90px;">${esc(attachWebText)}</textarea>
+    <div class="hint">☝️ みじかく、だいじな ところだけ いんようしよう(まるごと コピーは しない)</div>
+  </div>`;
+  if(attachWebImage){
+    html += `<div class="photo-preview"><img src="${attachWebImage}"><button class="photo-remove" onclick="removeWebImage()">✕</button></div>`;
+  } else {
+    html += `<label class="photo-btn" style="width:100%;flex:none;margin-bottom:12px;"><input type="file" accept="image/*" style="display:none" onchange="handleWebImage(event)"><span class="pi">🖼️</span>がぞうも つける(にんい)</label>`;
+  }
+  html += `<div class="field-card" style="padding:12px 14px;">
+    <div class="field-label" style="margin-bottom:6px;"><span class="fi">🔗</span>しゅってん(URLや サイトめい)<span style="color:var(--coral-deep)">※ひつよう</span></div>
+    <input type="text" class="source-input ${!attachWebSource.trim()&&webCiteTouched?'missing':''}" id="web-source" value="${escapeAttr(attachWebSource)}" oninput="updateWebSource(this.value)" placeholder="れい: ◯◯市の こうしきサイト、△△しんぶん など">
+  </div>`;
+  if(formError){ html += `<div class="form-error show">${formError}</div>`; }
+  html += `<div class="btn-row"><button class="cta secondary" onclick="cancelWebCite()">やめる</button><button class="cta" onclick="finishWebCite()">✅ できた!</button></div>`;
+  return html;
+}
+
+function renderEditAttachPicker(){
+  let html = '';
+  if(tempAttachments.length){
+    html += tempAttachments.map(a=>{
+      if(a.type==='graph'){
+        return `<div class="attach-card" style="flex-direction:column;align-items:stretch;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+            <div class="attach-thumb">📊</div>
+            <div class="attach-body">
+              <div class="attach-type">📊 ${a.title ? esc(a.title) : 'グラフ'}</div>
+              <div class="attach-actions"><button onclick="editGraph('${a.id}')">✏️ へんしゅう</button><button onclick="removeAttachmentById('${a.id}')">✕ けす</button></div>
+            </div>
+          </div>
+          <div style="max-width:260px;width:100%;margin:0 auto;">${buildChartSVG(a.chartType||'bar', a.graphData, a.unit)}</div>
+        </div>`;
+      }
+      if(a.type==='venn'){
+        return `<div class="attach-card" style="flex-direction:column;align-items:stretch;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+            <div class="attach-thumb">🔵</div>
+            <div class="attach-body">
+              <div class="attach-type">🔵 ${esc(a.labelA)} × ${esc(a.labelB)}</div>
+              <div class="attach-actions"><button onclick="editVenn('${a.id}')">✏️ へんしゅう</button><button onclick="removeAttachmentById('${a.id}')">✕ けす</button></div>
+            </div>
+          </div>
+          <div style="max-width:260px;width:100%;margin:0 auto;">${buildVennSVG(a.labelA, a.labelB, a.onlyA, a.onlyB, a.both)}</div>
+        </div>`;
+      }
+      if(a.type==='web'){
+        const preview = a.text ? esc(a.text).slice(0,40) + (a.text.length>40?'…':'') : '(ぶんしょう なし)';
+        const thumb = a.dataUrl ? `<img src="${a.dataUrl}">` : '🌐';
+        return `<div class="attach-card">
+          <div class="attach-thumb">${thumb}</div>
+          <div class="attach-body">
+            <div class="attach-type">🌐 Webからの いんよう</div>
+            <div style="font-size:var(--text-xs);color:var(--ink-soft);margin-bottom:4px;">${preview}</div>
+            <div class="attach-actions"><button onclick="removeAttachmentById('${a.id}')">✕ けす</button></div>
+          </div>
+        </div>`;
+      }
+      const typeLabel = a.type==='drawing' ? '✏️ 図' : '📷 しゃしん';
+      const actions = a.type==='drawing'
+        ? `<button onclick="continueDrawing('${a.id}')">✏️ つづける</button><button onclick="removeAttachmentById('${a.id}')">✕ けす</button>`
+        : `<button onclick="removeAttachmentById('${a.id}')">✕ けす</button>`;
+      return `<div class="attach-card">
+        <div class="attach-thumb"><img src="${a.dataUrl}"></div>
+        <div class="attach-body"><div class="attach-type">${typeLabel}</div><div class="attach-actions">${actions}</div></div>
+      </div>`;
+    }).join('');
+  }
+  html += `<div class="section-title" style="margin-top:${tempAttachments.length?'6px':'0'}">${tempAttachments.length ? '➕ もう1つ ふやす' : '📎 きろくの ほうほうを えらぶ(にんい)'}</div>`;
+  html += `<div class="photo-row">
+    <label class="photo-btn"><input type="file" accept="image/*" capture="environment" style="display:none" onchange="handleAttachmentFile(event,'photo')"><span class="pi">📷</span>カメラで とる</label>
+    <label class="photo-btn"><input type="file" accept="image/*" style="display:none" onchange="handleAttachmentFile(event,'photo')"><span class="pi">🖼️</span>アルバムから えらぶ</label>
+  </div>`;
+  if(showMoreAttach){
+    html += `<div class="photo-row">
+    <button type="button" class="photo-btn" onclick="openWebCite()"><span class="pi">🌐</span>Webから いんよう</button>
+    <button type="button" class="photo-btn" onclick="openDrawing()"><span class="pi">✏️</span>図をかく</button>
+    <button type="button" class="photo-btn" onclick="openGraphBuilder()"><span class="pi">📊</span>グラフを作る</button>
+    <button type="button" class="photo-btn" onclick="openVennBuilder()"><span class="pi">🔵</span>ベン図で くらべる</button>
+  </div>`;
+  } else {
+    html += `<button type="button" class="more-attach-btn" onclick="const v=captureFormText(); showMoreAttach=true; render(); restoreFormText(v);">＋ ほかの ほうほう(Webから いんよう・図・グラフ・ベン図)</button>`;
+  }
+  return html;
+}
+
+function renderEditView(){
+  const isNew = editingId===null;
+  const src = isNew ? {searched:'',learned:'',wonderNext:''} : entries.find(e=>e.id===editingId);
+  let html = `<button class="back-btn" onclick="cancelEdit()">← もどる</button>`;
+  html += themeCardHTML(true);
+  html += `<div class="section-title">${isNew?'きょうの たんけんを きろく':'きろくを へんしゅう'}</div>`;
+  if(linked){ html += `<div class="linked-banner">🔗 けいかくから: ${esc(linked.text)}</div>`; }
+  if(formError){ html += `<div class="form-error show">${formError}</div>`; }
+
+  if(attachMode==='drawing') html += renderEditAttachDrawing();
+  else if(attachMode==='drawing-choice') html += renderEditAttachDrawingChoice();
+  else if(attachMode==='graph') html += renderEditAttachGraph();
+  else if(attachMode==='venn') html += renderEditAttachVenn();
+  else if(attachMode==='web') html += renderEditAttachWeb();
+  else html += renderEditAttachPicker();
+
+  html += fieldCard('🔎','しらべたこと','f-searched', src.searched);
+  html += fieldCard('💡','わかったこと','f-learned', src.learned);
+
+  if(attachMode==='picker'){
+    html += `<div class="section-title">✨ ヒントを もらう</div>`;
+    html += `<button class="cta secondary" onclick="fetchEntryHints()" ${entryAiLoading?'disabled':''}>${entryAiLoading?'⏳ かんがえちゅう...':'✨「ふしぎ・つぎに やること」の ヒントを もらう'}</button>`;
+    if(entryAiError){ html += `<div class="form-error show" style="margin-top:10px;">${entryAiError}</div>`; }
+    if(entryAiSuggestions){
+      html += `<div class="wiz-branches" style="margin-top:12px;margin-bottom:4px;">`;
+      html += entryAiSuggestions.map(s=>`<button class="wiz-suggest-chip" onclick="addHintToField('${escapeAttr(s)}')">＋ ${esc(s)}</button>`).join('');
+      html += `</div>`;
+    }
+  }
+
+  html += fieldCard('❓➡️','ふしぎに思ったこと・つぎに やること','f-wnext', src.wonderNext);
+
+  html += `<div class="btn-row">
+    <button class="cta secondary" onclick="cancelEdit()">やめる</button>
+    <button class="cta" onclick="saveEntry('${isNew?'':editingId}')">きろくする</button>
+  </div>`;
+  return html;
+}
+
+function renderDetailView(){
+  const e = entries.find(x=>x.id===selectedId);
+  let html = `<button class="back-btn" onclick="backToList()">← いちらんに もどる</button>`;
+  html += `<div class="detail-date">${formatRelative(e.date)}の たんけん</div>`;
+  html += `<button class="cta secondary" style="margin-bottom:16px;" onclick="openGallery('detail')">📄 レポートを まとめて 見る</button>`;
+  (e.attachments||[]).forEach(a=>{
+    if(a.type==='graph'){
+      html += `<div class="detail-block"><div class="fi-label"><span>📊</span>グラフ</div>${a.title?`<div class="chart-title">${esc(a.title)}</div>`:''}${buildChartSVG(a.chartType||'bar', a.graphData, a.unit)}</div>`;
+    } else if(a.type==='venn'){
+      html += `<div class="detail-block"><div class="fi-label"><span>🔵</span>ベン図(${esc(a.labelA)} × ${esc(a.labelB)})</div>${buildVennSVG(a.labelA, a.labelB, a.onlyA, a.onlyB, a.both)}</div>`;
+    } else if(a.type==='web'){
+      html += `<div class="detail-block">
+        <div class="fi-label"><span>🌐</span>Webからの いんよう</div>
+        ${a.text ? `<div class="quote-block">${esc(a.text)}</div>` : ''}
+        ${a.dataUrl ? `<img src="${a.dataUrl}" style="width:100%;border-radius:var(--radius-md);margin-bottom:8px;">` : ''}
+        <div class="cite-line" style="margin-bottom:0;">🔗 しゅってん: ${a.source && a.source.trim() ? esc(a.source) : '(しゅってん まだ 書いてないよ)'}</div>
+      </div>`;
+    } else {
+      html += `<div class="detail-photo"><img src="${a.dataUrl}"></div>`;
+    }
+  });
+  html += detailBlock('🔎','しらべたこと', e.searched);
+  html += detailBlock('💡','わかったこと', e.learned);
+  html += detailBlock('❓➡️','ふしぎに思ったこと・つぎに やること', e.wonderNext);
+  html += `<div class="btn-row">
+    <button class="cta secondary" onclick="openEdit('${e.id}')">✏️ へんしゅう</button>
+    <button class="cta ghost" onclick="deleteEntry('${e.id}')">🗑️ けす</button>
+  </div>`;
+  return html;
+}
+
+function renderGalleryView(){
+  let html = `<button class="back-btn" onclick="backFromGallery()">← もどる</button>`;
+  html += `<div class="section-title">📄 レポート(ぜんぶの きろくを まとめて)</div>`;
+  html += `<button class="cta ghost" style="margin-bottom:14px;" onclick="window.print()">🖨️ いんさつする</button>`;
+  const filters = [['all','すべて'],['drawing','✏️ 図あり'],['graph','📊 グラフあり'],['venn','🔵 ベン図あり'],['web','🌐 いんよう あり'],['photo','📷 しゃしん あり']];
+  html += `<div class="tabbar" style="flex-wrap:wrap;margin-bottom:14px;">`;
+  html += filters.map(([key,label])=>`<button class="tabbtn ${galleryFilter===key?'active':''}" onclick="setGalleryFilter('${key}')">${label}</button>`).join('');
+  html += `</div>`;
+
+  const sorted = [...entries].sort((a,b)=>a.date.localeCompare(b.date)); // 古い じゅんに ならべると、レポートらしく 読める
+  const filtered = sorted.filter(e => galleryFilter==='all' || (e.attachments||[]).some(a=>a.type===galleryFilter));
+
+  if(filtered.length===0){
+    html += `<div class="empty-state"><div class="emoji">📄</div><div class="txt">まだ きろくが ないよ。</div></div>`;
+  } else {
+    html += filtered.map((e,idx)=>{
+      let block = `<div class="phase-card report-entry" style="margin-bottom:20px;">
+        <div class="phase-head" style="margin-bottom:12px;">
+          <div class="phase-title">📅 ${idx+1}かいめ・${formatRelative(e.date)}</div>
+          <button style="background:var(--paper-deep);border:none;border-radius:var(--radius-sm);padding:5px 10px;font-size:var(--text-xs);font-weight:800;cursor:pointer;color:var(--ink);" onclick="openEdit('${e.id}')">✏️ へんしゅう</button>
+        </div>`;
+      if(e.searched) block += detailBlock('🔎','しらべたこと', e.searched);
+      if(e.learned) block += detailBlock('💡','わかったこと', e.learned);
+      if(e.wonderNext) block += detailBlock('❓➡️','ふしぎ・つぎに やること', e.wonderNext);
+      (e.attachments||[]).forEach(a=>{
+        if(a.type==='graph'){
+          block += `<div class="detail-block">${a.title?`<div class="chart-title">${esc(a.title)}</div>`:''}${buildChartSVG(a.chartType||'bar', a.graphData, a.unit)}</div>`;
+        } else if(a.type==='venn'){
+          block += `<div class="detail-block"><div class="chart-title">${esc(a.labelA)} × ${esc(a.labelB)}</div>${buildVennSVG(a.labelA, a.labelB, a.onlyA, a.onlyB, a.both)}</div>`;
+        } else if(a.type==='web'){
+          block += `<div class="detail-block">${a.text?`<div class="quote-block">${esc(a.text)}</div>`:''}${a.dataUrl?`<img src="${a.dataUrl}" style="width:100%;border-radius:var(--radius-md);margin-bottom:6px;display:block;">`:''}<div class="cite-line" style="margin-bottom:0;">🔗 ${a.source?esc(a.source):'(しゅってん まだ 書いてないよ)'}</div></div>`;
+        } else {
+          block += `<div class="detail-block"><img src="${a.dataUrl}" style="width:100%;border-radius:var(--radius-md);display:block;"></div>`;
+        }
+      });
+      block += `</div>`;
+      return block;
+    }).join('');
+  }
+  return html;
+}
+
+function render(){
+  const app = document.getElementById('app');
+  nextStepId = null;
+
+  if(view==='identity'){ app.innerHTML = renderIdentityView(); return; }
+
+  let html = topbarHTML();
+
+  if(view==='plan' || view==='list' || view==='present'){
+    if(teacherComments.length){ html += commentBannerHTML(); }
+    if(view!=='plan') html += themeCardHTML(); // けいかく画面では ゴールが 画面の 見出しに なる
+  }
+
+  if(view==='plan') html += renderPlanView();
+  else if(view==='wizard') html += renderWizardView();
+  else if(view==='list') html += renderListView();
+  else if(view==='present') html += renderPresentView();
+  else if(view==='edit') html += renderEditView();
+  else if(view==='detail') html += renderDetailView();
+  else if(view==='gallery') html += renderGalleryView();
+
+  app.innerHTML = html;
+  if(view==='edit'){
+    ['f-searched','f-learned','f-wnext','web-text','web-source'].forEach(id=>{
+      const el = document.getElementById(id);
+      if(el) el.addEventListener('input', ()=>{ formError=''; });
+    });
+    if(attachMode==='drawing'){ initDrawingCanvas(); }
+  }
+  updateWideChartClass();
+}
+
+/* ------------------------------------------------------------
+   11. きろく編集フォームの 共通パーツ (テーマカード・入力欄など)
+   ------------------------------------------------------------ */
+function themeCardHTML(compact){
+  if(editingTheme){
+    return `<div class="theme-card" style="flex-direction:column;align-items:stretch;">
+      <div class="tlabel">✏️ いまの たんきゅうテーマ</div>
+      <div class="theme-edit-row">
+        <input class="theme-input" id="theme-input" value="${escapeAttr(theme)}">
+        <button class="mini-btn" onclick="saveTheme()">ほぞん</button>
+      </div>
+    </div>`;
+  }
+  return `<div class="theme-card">
+    <div class="ticon">🎯</div>
+    <div class="tbody"><div class="tlabel">いまの たんきゅうテーマ</div><div class="ttext">${theme}</div></div>
+    <button class="edit-btn" onclick="editTheme()">✏️</button>
+  </div>`;
+}
+function fieldCard(icon,label,id,value,tall){
+  const style = tall ? ' style="min-height:120px"' : '';
+  return `<div class="field-card">
+    <div class="field-label"><span class="fi">${icon}</span>${label}</div>
+    <textarea id="${id}"${style} placeholder="みじかい ことばで だいじょうぶ">${esc(value)}</textarea>
+    ${id==='f-searched' ? '<div class="hint">🎤 キーボードの マイクボタンでも 話して 書けるよ</div>' : ''}
+  </div>`;
+}
+function detailBlock(icon,label,value){
+  return `<div class="detail-block"><div class="fi-label"><span>${icon}</span>${label}</div><div class="txt">${value? esc(value) : '(きろくなし)'}</div></div>`;
+}
+
+/* ------------------------------------------------------------
+   12. 記録の「ヒントをもらう」AI連携
+   ------------------------------------------------------------ */
+function restoreEditFormValues(searched, learned, wnext){
+  const s = document.getElementById('f-searched'); if(s) s.value = searched;
+  const l = document.getElementById('f-learned'); if(l) l.value = learned;
+  const w = document.getElementById('f-wnext'); if(w) w.value = wnext;
+}
+async function fetchEntryHints(){
+  const searchedVal = document.getElementById('f-searched').value;
+  const learnedVal = document.getElementById('f-learned').value;
+  const wnextVal = document.getElementById('f-wnext').value;
+
+  if(!searchedVal.trim() && !learnedVal.trim()){
+    entryAiError = 'さきに「しらべたこと」か「わかったこと」を 書いてみよう!';
+    render();
+    restoreEditFormValues(searchedVal, learnedVal, wnextVal);
+    return;
+  }
+
+  entryAiLoading = true; entryAiError='';
+  render();
+  restoreEditFormValues(searchedVal, learnedVal, wnextVal);
+
+  try{
+    const prompt = `あなたは、小学4〜6年生の「総合的な学習の時間」の探究学習を支援するアシスタントです。
+次の探究テーマと、今日の記録の内容を読んで、「ふしぎに思ったこと・次にやること」の記入の ヒントを 3つ考えてください。
+
+テーマ:「${theme}」
+しらべたこと:「${searchedVal || '(まだ書いていない)'}」
+わかったこと:「${learnedVal || '(まだ書いていない)'}」
+
+条件:
+・小学4〜6年生が読める、やさしい言葉づかいにすること(むずかしい漢字は使わない、必要なら ひらがなに すること)
+・「しらべたこと」「わかったこと」の内容を ふまえて、そこから 自然に わいてくる ぎもんや、次に やってみたいことを 考えること
+・1つにつき 20〜30文字くらいで、「〜かな? → 〜してみる」のように、ぎもんと 次にやることを つなげた形にすること
+・出力は JSON配列の文字列だけに すること。説明や前置き、コードブロックの記号は いっさい ふくめないこと。
+例: ["文1","文2","文3"]`;
+
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 1000,
+        messages: [{ role:"user", content: prompt }],
+      })
+    });
+    const data = await response.json();
+    const textBlock = (data.content||[]).find(c=>c.type==='text');
+    let raw = textBlock ? textBlock.text : '';
+    raw = raw.replace(/```json|```/g,'').trim();
+    const arr = JSON.parse(raw);
+    if(!Array.isArray(arr) || arr.length===0) throw new Error('unexpected format');
+    entryAiSuggestions = arr.filter(x=>typeof x==='string' && x.trim()).slice(0,3);
+  } catch(e){
+    console.error('entry hint error', e);
+    entryAiError = 'うまく 作れなかったよ。もう いちど ためしてね。';
+    entryAiSuggestions = null;
+  }
+  entryAiLoading = false;
+  render();
+  restoreEditFormValues(searchedVal, learnedVal, wnextVal);
+}
+function addHintToField(text){
+  const el = document.getElementById('f-wnext');
+  if(!el) return;
+  el.value = el.value.trim() ? (el.value.trim() + ' ' + text) : text;
+  formError = '';
+}
+
+/* ------------------------------------------------------------
+   13. 画面遷移・ナビゲーション操作
+   ------------------------------------------------------------ */
+function switchTab(v){ view=v; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+
+function editTheme(){ editingTheme=true; render(); document.getElementById('theme-input')?.focus(); }
+async function saveTheme(){
+  const v = document.getElementById('theme-input').value.trim();
+  if(v) theme = v;
+  editingTheme = false;
+  await saveData();
+  render();
+}
+
+function openNew(){ editingId=null; tempAttachments=[]; attachMode='picker'; showMoreAttach=false; attachGraphRows=[]; drawStrokes=[]; editingAttachId=null; formError=''; entryAiSuggestions=null; entryAiLoading=false; entryAiError=''; view='edit'; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+function openEdit(id){
+  editingId=id;
+  const ex = entries.find(e=>e.id===id);
+  tempAttachments = ex && ex.attachments ? ex.attachments.map(a=>({...a})) : [];
+  attachMode='picker'; attachGraphRows=[]; drawStrokes=[]; editingAttachId=null;
+  formError=''; linked=null; entryAiSuggestions=null; entryAiLoading=false; entryAiError='';
+  view='edit'; render(); window.scrollTo({top:0,behavior:'smooth'});
+}
+function cancelEdit(){
+  // けいかくの タスクから 飛んできた ときは、けいかくに もどる
+  const cameFromPlan = !editingId && !!linked;
+  tempAttachments=[]; attachMode='picker'; attachGraphRows=[]; drawStrokes=[]; editingAttachId=null; formError=''; linked=null;
+  view = editingId ? 'detail' : (cameFromPlan ? 'plan' : 'list');
+  render();
+}
+function openDetail(id){ selectedId=id; view='detail'; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+function backToList(){ view='list'; render(); }
+function openGallery(fromView){
+  galleryReturnView = fromView;
+  galleryFilter = 'all';
+  view = 'gallery';
+  render();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function backFromGallery(){ view = galleryReturnView || 'list'; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+function setGalleryFilter(key){ galleryFilter = key; render(); }
+
+function jumpFromTask(phaseId, taskId){
+  const t = plan[phaseId].tasks.find(x=>x.id===taskId);
+  linked = { type:'task', phaseId, taskId, text:t.text };
+  openNew();
+  if(t.suggestTool==='venn'){ openVennBuilder(); }
+}
+
+/* ------------------------------------------------------------
+   14. 記録編集フォームの 入力保持ヘルパー
+   ------------------------------------------------------------ */
+function captureFormText(){
+  return {
+    s: document.getElementById('f-searched')?.value || '',
+    l: document.getElementById('f-learned')?.value || '',
+    w: document.getElementById('f-wnext')?.value || '',
+  };
+}
+function restoreFormText(v){ restoreEditFormValues(v.s, v.l, v.w); }
+function scrollToTop(){
+  window.scrollTo({top:0,behavior:'smooth'});
+  try{ document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }catch(e){}
+}
+
+/* ------------------------------------------------------------
+   15. 添付: 写真
+   ------------------------------------------------------------ */
+function handleAttachmentFile(ev, kind){
+  const file = ev.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    const v = captureFormText();
+    tempAttachments.push({ id:'att'+Date.now()+Math.random().toString(36).slice(2,5), type: kind, dataUrl: reader.result, source: kind==='web' ? '' : undefined });
+    render();
+    restoreFormText(v);
+  };
+  reader.readAsDataURL(file);
+  ev.target.value = ''; // 同じ ファイルを もう一度 えらべるように
+}
+function removeAttachmentById(attId){
+  const v = captureFormText();
+  tempAttachments = tempAttachments.filter(a=>a.id!==attId);
+  render();
+  restoreFormText(v);
+}
+function updateAttachSource(attId, val){
+  const a = tempAttachments.find(x=>x.id===attId);
+  if(a) a.source = val;
+}
+
+/* ------------------------------------------------------------
+   16. 添付: 図をかく (お絵かき・せんの りれきベース)
+   ------------------------------------------------------------ */
+function openDrawing(){
+  const v = captureFormText();
+  const hasExisting = tempAttachments.some(a=>a.type==='drawing');
+  if(hasExisting){ attachMode='drawing-choice'; }
+  else { startNewDrawing(); }
+  render();
+  restoreFormText(v);
+  scrollToTop();
+}
+function startNewDrawing(){
+  editingAttachId=null; drawStrokes=[]; drawMode='pen'; drawColor='#2B2118'; drawSize=4; attachMode='drawing';
+}
+function chooseNewDrawing(){
+  const v = captureFormText();
+  startNewDrawing();
+  render();
+  restoreFormText(v);
+  scrollToTop();
+}
+function continueDrawing(attId){
+  const a = tempAttachments.find(x=>x.id===attId);
+  if(!a) return;
+  const v = captureFormText();
+  editingAttachId = attId;
+  drawStrokes = JSON.parse(JSON.stringify(a.strokes||[]));
+  drawMode='pen'; drawColor='#2B2118'; drawSize=4;
+  attachMode='drawing';
+  render();
+  restoreFormText(v);
+  scrollToTop();
+}
+function cancelDrawingChoice(){
+  const v = captureFormText();
+  attachMode='picker';
+  render();
+  restoreFormText(v);
+  scrollToTop();
+}
+function cancelDrawing(){
+  const v = captureFormText();
+  editingAttachId=null; drawStrokes=[];
+  attachMode='picker';
+  render();
+  restoreFormText(v);
+  scrollToTop();
+}
+function finishDrawing(){
+  const canvas = document.getElementById('draw-canvas');
+  if(!canvas) return;
+  const dataUrl = canvas.toDataURL('image/png');
+  const v = captureFormText();
+  if(editingAttachId){
+    const a = tempAttachments.find(x=>x.id===editingAttachId);
+    if(a){ a.dataUrl = dataUrl; a.strokes = drawStrokes; }
+  } else {
+    tempAttachments.push({ id:'att'+Date.now()+Math.random().toString(36).slice(2,5), type:'drawing', dataUrl, strokes:drawStrokes });
+  }
+  editingAttachId=null; drawStrokes=[];
+  attachMode='picker';
+  render();
+  restoreFormText(v);
+  scrollToTop();
+}
+function setDrawColor(c){ drawColor=c; drawMode='pen'; const v=captureFormText(); render(); restoreFormText(v); }
+function setDrawSize(s){ drawSize=s; const v=captureFormText(); render(); restoreFormText(v); }
+function setDrawMode(m){ drawMode=m; const v=captureFormText(); render(); restoreFormText(v); }
+function clearAllStrokes(){
+  drawStrokes = [];
+  redrawCanvasFromStrokes();
+}
+function paintSegment(a,b,stroke){
+  const canvas = document.getElementById('draw-canvas');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.globalCompositeOperation = stroke.erase ? 'destination-out' : 'source-over';
+  ctx.strokeStyle = stroke.color; ctx.lineWidth = stroke.size;
+  ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+  ctx.globalCompositeOperation = 'source-over';
+}
+function redrawCanvasFromStrokes(){
+  const canvas = document.getElementById('draw-canvas');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  drawStrokes.forEach(s=>{
+    if(!s.points || s.points.length===0) return;
+    ctx.globalCompositeOperation = s.erase ? 'destination-out' : 'source-over';
+    ctx.strokeStyle = s.color; ctx.lineWidth = s.size;
+    ctx.beginPath();
+    ctx.moveTo(s.points[0].x, s.points[0].y);
+    if(s.points.length===1){ ctx.lineTo(s.points[0].x+0.1, s.points[0].y+0.1); }
+    else { for(let i=1;i<s.points.length;i++){ ctx.lineTo(s.points[i].x, s.points[i].y); } }
+    ctx.stroke();
+  });
+  ctx.globalCompositeOperation = 'source-over';
+}
+function eraseStrokeNear(p){
+  const threshold = 14;
+  for(let i=drawStrokes.length-1;i>=0;i--){
+    const s = drawStrokes[i];
+    const hit = (s.points||[]).some(pt=> Math.hypot(pt.x-p.x, pt.y-p.y) <= (s.size/2 + threshold));
+    if(hit){ drawStrokes.splice(i,1); redrawCanvasFromStrokes(); return; }
+  }
+}
+function initDrawingCanvas(){
+  const canvas = document.getElementById('draw-canvas');
+  if(!canvas) return;
+  redrawCanvasFromStrokes(); // せんの りれきから、いつも 同じように ふくげんする(消えごと ふせぐ)
+  let activeStroke = null;
+  function toCanvasPoint(e){
+    const rect = canvas.getBoundingClientRect();
+    const cx = e.clientX - rect.left;
+    const cy = e.clientY - rect.top;
+    return { x: cx * (canvas.width/rect.width), y: cy * (canvas.height/rect.height) };
+  }
+  function start(e){
+    e.preventDefault();
+    canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+    const p = toCanvasPoint(e);
+    if(drawMode==='object-eraser'){ eraseStrokeNear(p); return; }
+    const erase = drawMode==='eraser';
+    activeStroke = { color: erase ? '#000000' : drawColor, size: erase ? drawSize*2.4 : drawSize, erase, points:[p] };
+    drawStrokes.push(activeStroke);
+    paintSegment(p, p, activeStroke);
+  }
+  function move(e){
+    if(!activeStroke) return;
+    e.preventDefault();
+    const p = toCanvasPoint(e);
+    const last = activeStroke.points[activeStroke.points.length-1];
+    activeStroke.points.push(p);
+    paintSegment(last, p, activeStroke);
+  }
+  function end(){ activeStroke=null; }
+  // Pointer Events は マウス・タッチ・タッチペン(スタイラス)を まとめて あつかえる仕組み。
+  // タブレットの タッチペンでも、指や マウスと 同じように 自然に かけるようになる。
+  canvas.onpointerdown = start;
+  canvas.onpointermove = move;
+  canvas.onpointerup = end;
+  canvas.onpointercancel = end;
+  canvas.onpointerleave = end;
+}
+
+/* ------------------------------------------------------------
+   17. 添付: グラフ・ベン図を作る
+   ------------------------------------------------------------ */
+function buildBarChartSVG(rows, unit){
+  const valid = (rows||[]).filter(r=>r.label && String(r.label).trim()!=='' && r.value!=='' && !isNaN(parseFloat(r.value)));
+  if(valid.length===0) return `<div class="next-empty">ラベルと かずを 入れると、グラフが できるよ。</div>`;
+  const u = unit ? esc(unit) : '';
+  const W=300, H=170, padBottom=26, padTop=16;
+  const max = Math.max(...valid.map(r=>parseFloat(r.value)), 1);
+  const n = valid.length;
+  const gap = 10;
+  const barW = (W - gap*(n+1)) / n;
+  let bars = '';
+  valid.forEach((r,i)=>{
+    const v = parseFloat(r.value);
+    const h = ((H-padBottom-padTop) * v) / max;
+    const x = gap + i*(barW+gap);
+    const y = H - padBottom - h;
+    bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" fill="#3E8FB0" rx="3"></rect>
+      <text x="${(x+barW/2).toFixed(1)}" y="${H-padBottom+12}" font-size="9" text-anchor="middle" fill="#6B5B4A">${esc(String(r.label))}</text>
+      <text x="${(x+barW/2).toFixed(1)}" y="${Math.max(y-4,padTop-2).toFixed(1)}" font-size="9" text-anchor="middle" fill="#164A40" font-weight="700">${v}${u}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;" xmlns="http://www.w3.org/2000/svg">${bars}<line x1="0" y1="${H-padBottom}" x2="${W}" y2="${H-padBottom}" stroke="#E4D5B8" stroke-width="1"></line></svg>`;
+}
+function buildChartSVG(type, rows, unit){
+  if(type==='pie') return buildPieChartSVG(rows, unit);
+  if(type==='line') return buildLineChartSVG(rows, unit);
+  return buildBarChartSVG(rows, unit);
+}
+function computeRecommendedChartType(rows){
+  const valid = (rows||[]).filter(r=>r.label && String(r.label).trim()!=='');
+  if(valid.length===0) return 'bar';
+  const timeChars = ['月','年','日','週','時','昔','今','未来','世紀'];
+  const looksTime = valid.some(r=> timeChars.some(ch=> String(r.label).includes(ch)));
+  if(looksTime) return 'line'; // 時間の うつりかわりがありそうな ときは 折れ線
+  if(valid.length<=5) return 'pie'; // 少ない こう目の わりあいを 見たい ときは 円グラフ
+  return 'bar'; // こう目が 多い ときは 棒グラフで くらべる
+}
+function buildPieChartSVG(rows, unit){
+  const valid = (rows||[]).filter(r=>r.label && String(r.label).trim()!=='' && r.value!=='' && !isNaN(parseFloat(r.value)) && parseFloat(r.value)>0);
+  if(valid.length===0) return `<div class="next-empty">ラベルと かずを 入れると、グラフが できるよ。</div>`;
+  const u = unit ? esc(unit) : '';
+  const colors = ['#3E8FB0','#F4A93B','#E2542D','#1F5D50','#8B5CF6','#D97706'];
+  const total = valid.reduce((s,r)=>s+parseFloat(r.value),0);
+  const cx=85, cy=85, r=70;
+  let angle = -Math.PI/2;
+  let slices = '';
+  valid.forEach((row,i)=>{
+    const v = parseFloat(row.value);
+    const theta = (v/total)*Math.PI*2;
+    const x1 = cx + r*Math.cos(angle), y1 = cy + r*Math.sin(angle);
+    const endAngle = angle+theta;
+    const x2 = cx + r*Math.cos(endAngle), y2 = cy + r*Math.sin(endAngle);
+    const largeArc = theta > Math.PI ? 1 : 0;
+    const color = colors[i % colors.length];
+    slices += `<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 ${largeArc} 1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${color}"></path>`;
+    angle = endAngle;
+  });
+  let legendY = 12;
+  const legend = valid.map((row,i)=>{
+    const color = colors[i%colors.length];
+    const pct = Math.round((parseFloat(row.value)/total)*100);
+    const item = `<rect x="185" y="${legendY}" width="10" height="10" fill="${color}" rx="2"></rect><text x="200" y="${legendY+9}" font-size="9" fill="#2B2118">${esc(String(row.label))}: ${row.value}${u}(${pct}%)</text>`;
+    legendY += 17;
+    return item;
+  }).join('');
+  const H = Math.max(170, legendY+10);
+  return `<svg viewBox="0 0 300 ${H}" style="width:100%;height:auto;display:block;" xmlns="http://www.w3.org/2000/svg">${slices}${legend}</svg>`;
+}
+function buildLineChartSVG(rows, unit){
+  const valid = (rows||[]).filter(r=>r.label && String(r.label).trim()!=='' && r.value!=='' && !isNaN(parseFloat(r.value)));
+  if(valid.length===0) return `<div class="next-empty">ラベルと かずを 入れると、グラフが できるよ。</div>`;
+  const u = unit ? esc(unit) : '';
+  const W=300, H=170, padBottom=26, padTop=16, padSide=14;
+  const max = Math.max(...valid.map(r=>parseFloat(r.value)), 1);
+  const n = valid.length;
+  const stepX = n>1 ? (W-padSide*2)/(n-1) : 0;
+  const points = valid.map((r,i)=>{
+    const v = parseFloat(r.value);
+    const x = n>1 ? padSide + i*stepX : W/2;
+    const y = H-padBottom - ((H-padBottom-padTop)*v)/max;
+    return { x, y, label:r.label, v };
+  });
+  const pathD = points.map((p,i)=> (i===0?'M':'L')+p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ');
+  const dots = points.map(p=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#3E8FB0"></circle>
+    <text x="${p.x.toFixed(1)}" y="${H-padBottom+12}" font-size="9" text-anchor="middle" fill="#6B5B4A">${esc(String(p.label))}</text>
+    <text x="${p.x.toFixed(1)}" y="${Math.max(p.y-8,padTop-2).toFixed(1)}" font-size="9" text-anchor="middle" fill="#164A40" font-weight="700">${p.v}${u}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;" xmlns="http://www.w3.org/2000/svg">
+    <path d="${pathD}" fill="none" stroke="#3E8FB0" stroke-width="2.5"></path>
+    ${dots}
+    <line x1="0" y1="${H-padBottom}" x2="${W}" y2="${H-padBottom}" stroke="#E4D5B8" stroke-width="1"></line>
+  </svg>`;
+}
+function openGraphBuilder(){
+  const v = captureFormText();
+  attachGraphRows = [{label:'',value:0},{label:'',value:0}];
+  attachGraphTitle = ''; attachGraphUnit = '';
+  attachGraphChartType = 'bar'; attachGraphUserPicked = false;
+  editingGraphAttachId = null;
+  attachMode='graph';
+  render();
+  restoreFormText(v);
+  scrollToTop();
+}
+function editGraph(attId){
+  const a = tempAttachments.find(x=>x.id===attId);
+  if(!a) return;
+  const v = captureFormText();
+  editingGraphAttachId = attId;
+  attachGraphRows = a.graphData.map(r=>({label:r.label, value:r.value}));
+  attachGraphTitle = a.title || '';
+  attachGraphUnit = a.unit || '';
+  attachGraphChartType = a.chartType || 'bar';
+  attachGraphUserPicked = true; // もともと えらんだ しゅるいを そのまま たもつ
+  attachMode='graph';
+  render();
+  restoreFormText(v);
+  scrollToTop();
+}
+function cancelGraph(){
+  const v = captureFormText();
+  attachGraphRows = []; attachGraphTitle = ''; attachGraphUnit = '';
+  attachGraphChartType='bar'; attachGraphUserPicked=false;
+  editingGraphAttachId = null;
+  attachMode='picker';
+  render();
+  restoreFormText(v);
+  scrollToTop();
+}
+function updateGraphTitle(val){ attachGraphTitle = val; }
+function updateGraphUnit(val){ attachGraphUnit = val; }
+function setGraphChartType(t){
+  attachGraphChartType = t;
+  attachGraphUserPicked = true;
+  const v = captureFormText();
+  render();
+  restoreFormText(v);
+}
+function addGraphRow(){
+  const v = captureFormText();
+  attachGraphRows.push({label:'',value:0});
+  render();
+  restoreFormText(v);
+}
+function removeGraphRow(idx){
+  const v = captureFormText();
+  attachGraphRows.splice(idx,1);
+  render();
+  restoreFormText(v);
+}
+function updateGraphRow(idx, field, val){
+  attachGraphRows[idx][field] = val;
+  const prev = document.getElementById('graph-preview');
+  if(prev) prev.innerHTML = buildChartSVG(attachGraphChartType, attachGraphRows, attachGraphUnit);
+}
+function stepGraphValue(idx, delta){
+  const row = attachGraphRows[idx];
+  const cur = parseFloat(row.value) || 0;
+  row.value = Math.max(0, cur + delta);
+  const valEls = document.querySelectorAll('.stepper-val');
+  if(valEls[idx]) valEls[idx].textContent = row.value;
+  const prev = document.getElementById('graph-preview');
+  if(prev) prev.innerHTML = buildChartSVG(attachGraphChartType, attachGraphRows, attachGraphUnit);
+}
+function finishGraph(){
+  const valid = attachGraphRows.filter(r=>r.label.trim() && parseFloat(r.value)>0);
+  if(valid.length<2){
+    formError = 'こたえと かずを、2しゅるい いじょう 入れてね!';
+    const v = captureFormText();
+    render();
+    restoreFormText(v);
+    return;
+  }
+  const v = captureFormText();
+  const graphData = valid.map(r=>({label:r.label.trim(), value:parseFloat(r.value)}));
+  if(editingGraphAttachId){
+    const a = tempAttachments.find(x=>x.id===editingGraphAttachId);
+    if(a){ a.chartType=attachGraphChartType; a.title=attachGraphTitle.trim(); a.unit=attachGraphUnit.trim(); a.graphData=graphData; }
+  } else {
+    tempAttachments.push({ id:'att'+Date.now()+Math.random().toString(36).slice(2,5), type:'graph', chartType:attachGraphChartType, title:attachGraphTitle.trim(), unit:attachGraphUnit.trim(), graphData });
+  }
+  editingGraphAttachId = null;
+  attachGraphRows = []; attachGraphTitle = ''; attachGraphUnit = ''; attachGraphChartType='bar'; attachGraphUserPicked=false;
+  attachMode='picker';
+  formError='';
+  render();
+  restoreFormText(v);
+  scrollToTop();
+}
+
+// --- ベン図(比べて 自分の考えを もつ ための 思考ツール) ---
+function splitVennText(text){
+  return String(text||'').split('\n').map(s=>s.trim()).filter(Boolean);
+}
+function buildVennSVG(labelA, labelB, onlyA, onlyB, both){
+  const hasAny = (onlyA&&onlyA.length) || (onlyB&&onlyB.length) || (both&&both.length);
+  if(!String(labelA||'').trim() && !String(labelB||'').trim() && !hasAny){
+    return `<div class="next-empty">2つの 名前と、あてはまる ことを 入れると、ベン図が できるよ。</div>`;
+  }
+  const W=320, H=230;
+  const cA={cx:120, cy:120, r:75}, cB={cx:200, cy:120, r:75};
+  const lineH=13;
+  const textBlock = (items, x, yStart) => (items||[]).slice(0,7).map((t,i)=>`<text x="${x}" y="${yStart+i*lineH}" font-size="10.5" text-anchor="middle" fill="#2B2118">${esc(String(t).slice(0,14))}</text>`).join('');
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;" xmlns="http://www.w3.org/2000/svg">`;
+  svg += `<circle cx="${cA.cx}" cy="${cA.cy}" r="${cA.r}" fill="#3E8FB0" fill-opacity="0.3" stroke="#3E8FB0" stroke-width="2"></circle>`;
+  svg += `<circle cx="${cB.cx}" cy="${cB.cy}" r="${cB.r}" fill="#F4A93B" fill-opacity="0.3" stroke="#F4A93B" stroke-width="2"></circle>`;
+  svg += `<text x="${cA.cx-40}" y="24" font-size="13" font-weight="700" text-anchor="middle" fill="#164A40">${esc(String(labelA||'A'))}</text>`;
+  svg += `<text x="${cB.cx+40}" y="24" font-size="13" font-weight="700" text-anchor="middle" fill="var(--sun-ink)">${esc(String(labelB||'B'))}</text>`;
+  svg += textBlock(onlyA, cA.cx-38, 65);
+  svg += textBlock(onlyB, cB.cx+38, 65);
+  svg += textBlock(both, (cA.cx+cB.cx)/2, 65);
+  svg += `</svg>`;
+  return svg;
+}
+function openVennBuilder(){
+  const v = captureFormText();
+  attachVennLabelA=''; attachVennLabelB='';
+  attachVennOnlyAText=''; attachVennOnlyBText=''; attachVennBothText='';
+  editingVennAttachId = null;
+  attachMode='venn';
+  render();
+  restoreFormText(v);
+  scrollToTop();
+}
+function editVenn(attId){
+  const a = tempAttachments.find(x=>x.id===attId);
+  if(!a) return;
+  const v = captureFormText();
+  editingVennAttachId = attId;
+  attachVennLabelA = a.labelA || '';
+  attachVennLabelB = a.labelB || '';
+  attachVennOnlyAText = (a.onlyA||[]).join('\n');
+  attachVennOnlyBText = (a.onlyB||[]).join('\n');
+  attachVennBothText = (a.both||[]).join('\n');
+  attachMode='venn';
+  render();
+  restoreFormText(v);
+  scrollToTop();
+}
+function cancelVenn(){
+  const v = captureFormText();
+  attachVennLabelA=''; attachVennLabelB='';
+  attachVennOnlyAText=''; attachVennOnlyBText=''; attachVennBothText='';
+  editingVennAttachId = null;
+  attachMode='picker';
+  render();
+  restoreFormText(v);
+  scrollToTop();
+}
+function updateVennPreview(){
+  const prev = document.getElementById('venn-preview');
+  if(prev) prev.innerHTML = buildVennSVG(attachVennLabelA, attachVennLabelB, splitVennText(attachVennOnlyAText), splitVennText(attachVennOnlyBText), splitVennText(attachVennBothText));
+}
+function updateVennLabelA(val){ attachVennLabelA = val; updateVennPreview(); }
+function updateVennLabelB(val){ attachVennLabelB = val; updateVennPreview(); }
+function updateVennOnlyA(val){ attachVennOnlyAText = val; updateVennPreview(); }
+function updateVennOnlyB(val){ attachVennOnlyBText = val; updateVennPreview(); }
+function updateVennBoth(val){ attachVennBothText = val; updateVennPreview(); }
+function finishVenn(){
+  const labelA = attachVennLabelA.trim();
+  const labelB = attachVennLabelB.trim();
+  const onlyA = splitVennText(attachVennOnlyAText);
+  const onlyB = splitVennText(attachVennOnlyBText);
+  const both = splitVennText(attachVennBothText);
+  if(!labelA || !labelB || (onlyA.length+onlyB.length+both.length===0)){
+    formError = '2つの 名前と、あてはまる ことを、すこしでいいので 入れてね!';
+    const v = captureFormText();
+    render();
+    restoreFormText(v);
+    return;
+  }
+  const v = captureFormText();
+  if(editingVennAttachId){
+    const a = tempAttachments.find(x=>x.id===editingVennAttachId);
+    if(a){ a.labelA=labelA; a.labelB=labelB; a.onlyA=onlyA; a.onlyB=onlyB; a.both=both; }
+  } else {
+    tempAttachments.push({ id:'att'+Date.now()+Math.random().toString(36).slice(2,5), type:'venn', labelA, labelB, onlyA, onlyB, both });
+  }
+  editingVennAttachId = null;
+  attachVennLabelA=''; attachVennLabelB='';
+  attachVennOnlyAText=''; attachVennOnlyBText=''; attachVennBothText='';
+  attachMode='picker';
+  formError='';
+  render();
+  restoreFormText(v);
+  scrollToTop();
+}
+
+/* ------------------------------------------------------------
+   18. 添付: Webから いんよう(引用)
+   ------------------------------------------------------------ */
+function openWebCite(){
+  const v = captureFormText();
+  attachWebText=''; attachWebImage=null; attachWebSource=''; webCiteTouched=false;
+  attachMode='web';
+  render();
+  restoreFormText(v);
+  scrollToTop();
+}
+function cancelWebCite(){
+  const v = captureFormText();
+  attachWebText=''; attachWebImage=null; attachWebSource=''; webCiteTouched=false;
+  attachMode='picker'; formError='';
+  render();
+  restoreFormText(v);
+  scrollToTop();
+}
+function updateWebSource(val){ attachWebSource = val; }
+function handleWebImage(ev){
+  const file = ev.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    const v = captureFormText();
+    const textEl = document.getElementById('web-text');
+    if(textEl) attachWebText = textEl.value;
+    attachWebImage = reader.result;
+    render();
+    restoreFormText(v);
+  };
+  reader.readAsDataURL(file);
+}
+function removeWebImage(){
+  const v = captureFormText();
+  const textEl = document.getElementById('web-text');
+  if(textEl) attachWebText = textEl.value;
+  attachWebImage = null;
+  render();
+  restoreFormText(v);
+}
+function finishWebCite(){
+  const textEl = document.getElementById('web-text');
+  const text = textEl ? textEl.value.trim() : attachWebText.trim();
+  webCiteTouched = true;
+  if(!attachWebSource.trim()){
+    formError = '🔗 しゅってん(URLや サイトめい)を 入力してね!';
+    const v = captureFormText();
+    render();
+    restoreFormText(v);
+    return;
+  }
+  if(!text && !attachWebImage){
+    formError = 'ぶんしょうか がぞうの、どちらかは 入れてね!';
+    const v = captureFormText();
+    render();
+    restoreFormText(v);
+    return;
+  }
+  const v = captureFormText();
+  tempAttachments.push({ id:'att'+Date.now()+Math.random().toString(36).slice(2,5), type:'web', text, dataUrl:attachWebImage, source:attachWebSource.trim() });
+  attachWebText=''; attachWebImage=null; attachWebSource=''; webCiteTouched=false;
+  attachMode='picker'; formError='';
+  render();
+  restoreFormText(v);
+  scrollToTop();
+}
+
+/* ------------------------------------------------------------
+   19. 記録の保存・削除
+   ------------------------------------------------------------ */
+async function saveEntry(id){
+  const searched = document.getElementById('f-searched').value.trim();
+  const learned = document.getElementById('f-learned').value.trim();
+  const wonderNext = document.getElementById('f-wnext').value.trim();
+  if(!searched && !learned && !wonderNext){
+    formError = 'どれか ひとつは かいてみよう!';
+    render();
+    return;
+  }
+  const missingSource = tempAttachments.find(a=>a.type==='web' && !(a.source && a.source.trim()));
+  if(missingSource){
+    formError = '🌐 Webから もってきた がぞうには、しゅってんを 入力してね!';
+    render();
+    restoreEditFormValues(searched, learned, wonderNext);
+    return;
+  }
+
+  const cameFromPlan = !id && !!linked;
+
+  if(id){
+    const ex = entries.find(e=>e.id===id);
+    ex.searched=searched; ex.learned=learned; ex.wonderNext=wonderNext; ex.attachments=tempAttachments;
+    selectedId = id;
+  } else {
+    const newEntry = { id:'e'+Date.now(), date:todayISO(), attachments:tempAttachments, searched, learned, wonderNext };
+    entries.push(newEntry);
+    selectedId = newEntry.id;
+
+    // 「ふしぎに思ったこと・次にやること」は、けいかくの タスクとしても のこす
+    // (リンクした タスクが あれば 同じ フェーズに、なければ 「しらべる・あつめる」に)
+    if(wonderNext){
+      const targetPhase = linked ? linked.phaseId : DEFAULT_PHASE;
+      plan[targetPhase].tasks.push({ id:'t'+Date.now(), text:wonderNext, done:false, due:null, fromRecord:true, entryId:newEntry.id });
+    }
+    if(linked && linked.type==='task'){
+      const t = plan[linked.phaseId].tasks.find(x=>x.id===linked.taskId);
+      if(t) t.done = true;
+    }
+  }
+  tempAttachments = [];
+  attachMode = 'picker';
+  linked = null;
+  await saveData();
+  view = cameFromPlan ? 'plan' : 'detail';
+  nextStepId = null;
+  render();
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(cameFromPlan){
+    const n = findNextStep();
+    showToast(n ? `よくできました!つぎは「${n.task.text.length>24 ? n.task.text.slice(0,24)+'…' : n.task.text}」` : 'ぜんぶの ステップが できたよ!🎉');
+  }
+}
+
+async function deleteEntry(id){
+  entries = entries.filter(e=>e.id!==id);
+  await saveData();
+  view='list';
+  render();
+}
+
+/* ------------------------------------------------------------
+   20. けいかくタスクの 追加・完了・削除
+   ------------------------------------------------------------ */
+async function toggleTask(phaseId, taskId){
+  const t = plan[phaseId].tasks.find(x=>x.id===taskId);
+  t.done = !t.done;
+  await saveData();
+  render();
+}
+async function deleteTask(phaseId, taskId){
+  plan[phaseId].tasks = plan[phaseId].tasks.filter(x=>x.id!==taskId);
+  await saveData();
+  render();
+}
+async function addTask(phaseId){
+  const txtEl = document.getElementById('new-task-'+phaseId);
+  const dueEl = document.getElementById('new-due-'+phaseId);
+  const text = txtEl.value.trim();
+  if(!text) return;
+  plan[phaseId].tasks.push({ id:'t'+Date.now(), text, done:false, due: dueEl.value || null });
+  await saveData();
+  render();
+}
+
+/* ------------------------------------------------------------
+   21. 先生とのリアルタイム連携 (Firebase)
+   ------------------------------------------------------------ */
+// Firebaseコンソール(プロジェクトの設定 → マイアプリ)で表示される設定値を、ここに貼りつける
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCgUA0GEZjHA0IMAIg12xQa0oMtyCh0esE",
+  authDomain: "sibuya-mirai-tankyu.firebaseapp.com",
+  projectId: "sibuya-mirai-tankyu",
+  storageBucket: "sibuya-mirai-tankyu.firebasestorage.app",
+  messagingSenderId: "719952240425",
+  appId: "1:719952240425:web:f262eb615a8057a0e22138",
+};
+const IDENTITY_STORAGE_KEY = 'tankyu-identity';
+const ROOM_STORAGE_KEY = 'tankyu-room-code';
+let unsubscribeComments = null;
+
+function initFirebase(){
+  try{
+    if(typeof firebase === 'undefined') return; // CDNが 読みこめなかった ばあい
+    if(FIREBASE_CONFIG.apiKey === 'YOUR_API_KEY') return; // まだ 設定前
+    firebase.initializeApp(FIREBASE_CONFIG);
+    firebaseReady = true;
+  } catch(e){ console.error('firebase init failed', e); }
+}
+
+// Firestoreの ドキュメントIDに 使えない文字を のぞく
+function sanitizeKey(s){
+  return String(s||'').trim().replace(/[\/\.\#\$\[\]]/g, '').slice(0,40);
+}
+function computeStudentKey(classLabel, number){
+  return sanitizeKey(classLabel) + '_' + sanitizeKey(number);
+}
+function studentDocRef(){
+  return firebase.firestore().collection('rooms').doc(roomCode).collection('students').doc(studentKey);
+}
+
+function loadIdentity(){
+  try{
+    const savedRoom = localStorage.getItem(ROOM_STORAGE_KEY);
+    const savedIdentity = localStorage.getItem(IDENTITY_STORAGE_KEY);
+    if(savedRoom && savedIdentity){
+      roomCode = savedRoom;
+      studentIdentity = JSON.parse(savedIdentity);
+      studentKey = computeStudentKey(studentIdentity.classLabel, studentIdentity.number);
+      return;
+    }
+  } catch(e){ console.error('identity load failed', e); }
+  view = 'identity';
+}
+function saveIdentity(identity, room){
+  try{
+    localStorage.setItem(IDENTITY_STORAGE_KEY, JSON.stringify(identity));
+    localStorage.setItem(ROOM_STORAGE_KEY, room);
+  } catch(e){ console.error('identity save failed', e); }
+}
+
+function renderIdentityView(){
+  return `<div class="identity-wrap">
+    ${mascotSVG(64)}
+    <div class="identity-title">はじめに、きみの ことを おしえてね</div>
+    <div class="identity-row"><input class="theme-input" id="id-class" placeholder="れい: 3年1組"></div>
+    <div class="identity-row"><input class="theme-input" id="id-number" placeholder="しゅっせき ばんごう(れい: 12)"></div>
+    <div class="identity-row"><input class="theme-input" id="id-name" placeholder="なまえ(れい: やまだ たろう)"></div>
+    <div class="identity-row"><input class="theme-input" id="id-room" placeholder="先生から きいた きょうしつコード"></div>
+    ${formError ? `<div class="form-error show">${formError}</div>` : ''}
+    <button class="cta" onclick="submitIdentityForm()">✅ はじめる</button>
+  </div>`;
+}
+async function submitIdentityForm(){
+  const classLabel = document.getElementById('id-class').value.trim();
+  const number = document.getElementById('id-number').value.trim();
+  const name = document.getElementById('id-name').value.trim();
+  const room = document.getElementById('id-room').value.trim().toUpperCase();
+  if(!classLabel || !number || !name || !room){
+    formError = 'ぜんぶの らんを うめてね!';
+    render();
+    return;
+  }
+  studentIdentity = { classLabel, number, name };
+  studentKey = computeStudentKey(classLabel, number);
+  roomCode = room;
+  saveIdentity(studentIdentity, roomCode);
+  formError = '';
+  view = 'plan';
+  render();
+  signInAndListen();
+}
+
+async function signInAndListen(){
+  if(!firebaseReady || !roomCode || !studentKey) return;
+  try{
+    await firebase.auth().signInAnonymously();
+    listenForComments();
+    await syncStatusToFirebase();
+  } catch(e){ console.error('firebase signin failed', e); }
+}
+
+function computeProgressPct(){
+  const allTasks = PHASES_META.flatMap(p=>plan[p.id].tasks);
+  const doneCount = allTasks.filter(t=>t.done).length;
+  return allTasks.length ? Math.round(doneCount/allTasks.length*100) : 0;
+}
+function latestActivitySnippet(){
+  if(entries.length===0) return '';
+  const sorted = [...entries].sort((a,b)=>b.date.localeCompare(a.date));
+  const text = sorted[0].learned || sorted[0].wonderNext || sorted[0].searched || '';
+  return text.length>40 ? text.slice(0,40)+'…' : text;
+}
+async function syncStatusToFirebase(){
+  if(!firebaseReady || !roomCode || !studentKey || !studentIdentity) return;
+  await studentDocRef().set({
+    name: studentIdentity.name,
+    classLabel: studentIdentity.classLabel,
+    number: studentIdentity.number,
+    theme: theme,
+    latestActivity: latestActivitySnippet(),
+    progressPct: computeProgressPct(),
+    lastActiveAt: firebase.firestore.FieldValue.serverTimestamp(),
+    entries: entries.map(e => ({ date: e.date, searched: e.searched||'', learned: e.learned||'', wonderNext: e.wonderNext||'' })),
+    plan: PHASES_META.reduce((acc,p) => { acc[p.id] = { tasks: (plan[p.id]?.tasks||[]).map(t => ({ text:t.text, done:t.done, due:t.due||null })) }; return acc; }, {}),
+  }, {merge:true});
+}
+
+function listenForComments(){
+  if(!firebaseReady || !roomCode || !studentKey) return;
+  if(unsubscribeComments) return; // 二重登録を ふせぐ
+  try{
+    unsubscribeComments = studentDocRef().collection('comments')
+      .orderBy('createdAt','desc').limit(5)
+      .onSnapshot(snap=>{
+        teacherComments = snap.docs.map(d=>({ id:d.id, ...d.data() }));
+        render();
+      }, e=>{ console.error('comment listen failed', e); });
+  } catch(e){ console.error('comment listen failed', e); }
+}
+function formatCommentTime(ts){
+  if(!ts || !ts.toDate) return '';
+  const d = ts.toDate();
+  return pad(d.getHours())+':'+pad(d.getMinutes());
+}
+function commentBannerHTML(){
+  return `<div class="teacher-banner">
+    <div class="tb-title">📣 先生から の コメント</div>
+    ${teacherComments.map(c=>`<div class="teacher-comment">
+      <div class="tc-time">${formatCommentTime(c.createdAt)}</div>
+      ${esc(c.text)}
+      ${!c.read ? `<button class="tc-read" onclick="markCommentRead('${c.id}')">よんだよ</button>` : ''}
+    </div>`).join('')}
+  </div>`;
+}
+async function markCommentRead(commentId){
+  if(!firebaseReady || !roomCode || !studentKey) return;
+  try{ await studentDocRef().collection('comments').doc(commentId).update({read:true}); }
+  catch(e){ console.error('mark read failed', e); }
+}
+
+/* ------------------------------------------------------------
+   22. 起動
+   ------------------------------------------------------------ */
+initFirebase();
+loadIdentity();
+loadData().then(()=>{ signInAndListen(); });
+</script>
+</body>
+</html>

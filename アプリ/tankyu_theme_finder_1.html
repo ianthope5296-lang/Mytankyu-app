@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>たんきゅうテーマさがし</title>
+<style>
+  /* ==== 共通スタイル ここから(共通スタイル/shared.css から 自動で うめこみ。ここは 直接 なおさない) ==== */
+  @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap');
+
+  /* 3つのアプリ(ノート・テーマさがし・先生用ビュー)で 共通の スタイル。
+     値は デザインシステム「My たんきゅう」の tokens.json と 同じ。 */
+  :root{
+    /* 紙と 文字 */
+    --paper: #FBF3E2;
+    --paper-deep: #F3E7CE;
+    --ink: #2B2118;
+    --ink-soft: #6B5B4A;
+    --line: #E4D5B8;
+    /* ブランドの 色 */
+    --forest: #1F5D50;
+    --forest-deep: #164A40;
+    --sky: #3E8FB0;        /* わく線・ぬりつぶし用。文字には つかわない */
+    --sky-ink: #2A6E8B;    /* 青い 文字 */
+    --sun: #F4A93B;
+    --sun-ink: #8A5A00;      /* うすい だいだい色の 上の 文字 */
+    --sun-ink-deep: #4A2E00; /* --sun の 上の 文字 */
+    --coral: #D4451D;
+    --coral-deep: #B03B1A; /* コーラル色の 文字・エラー */
+    /* カードの うすい色(グループ分け用。この じゅんばんで つかう) */
+    --tint-warm: #FDEFD9;
+    --tint-green: #E4F2ED;
+    --tint-blue: #E4EEF4;
+
+    /* 文字の 大きさは この 5だんかい だけ(絵文字・大きな数字は のぞく) */
+    --t-title: 24px;    /* 画面の 見出し(ゴール・しつもんなど。1画面に 1つ) */
+    --t-lead: 22px;     /* 主役の 文(つぎに やること) */
+    --t-head: 18px;     /* まとまりの 見出し・レーンの 名前 */
+    --t-body: 16px;     /* ふつうの 文・ボタン・入力らん */
+    --t-meta: 13px;     /* 日付・かず・タグ・ヒント */
+
+    /* 前の 名前(まだ 見直していない 画面で つかっている)。5だんかいに 読みかえる */
+    --text-xs: var(--t-meta);
+    --text-sm: var(--t-body);
+    --text-md: var(--t-body);
+    --text-lg: var(--t-lead);
+    --text-xl: var(--t-title);
+    --text-2xl: var(--t-title);
+    --text-3xl: var(--t-title);
+
+    /* 角の まるみの 段階 */
+    --radius-sm: 8px;    /* 小さい ボタン・チェック */
+    --radius-md: 12px;   /* 入力らん・ボタン・カードの 中の 箱 */
+    --radius-lg: 18px;   /* カード */
+    --radius-xl: 24px;   /* さいしょの 画面などの 大きな カード */
+    --radius-pill: 999px;/* まるい ボタン・タグ */
+
+    --tap-min: 44px;    /* 押せる はんいの いちばん 小さい 大きさ */
+  }
+  /* 見やすい いろ(高コントラスト)。文字は 7:1 以上、わく線は 3:1 以上 */
+  [data-theme="contrast"]{
+    --line: #8F7A5C;
+    --ink-soft: #56493C;
+    --sky-ink: #1F5167;
+    --sun-ink: #684400;
+    --coral: #A03416;
+    --coral-deep: #872D14;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 12% 8%, #F8ECD2 0%, transparent 45%),
+      radial-gradient(circle at 90% 85%, #F0E4C8 0%, transparent 40%),
+      var(--paper);
+    font-family:'M PLUS Rounded 1c','Zen Maru Gothic',sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding:20px 14px 60px;
+  }
+  ruby rt{ font-size:0.6em; color:var(--ink-soft); }
+
+  /* キーボードで えらんだ ときの わく(マウス・指で おしたときは 出ない) */
+  button:focus-visible, a:focus-visible, select:focus-visible, [role="button"]:focus-visible, .opt:focus-visible{ outline:3px solid var(--forest-deep); outline-offset:2px; }
+
+  /* 小さい ボタンは 見た目を そのままに、押せる はんいを 44px 四方に 広げる */
+  .chk,.sc-chk,.task-link,.task-del,.edit-btn,.month-nav-btn,.draw-color,.stepper button,.sc-step-icons button,.sc-tool,.graph-row button,.wiz-chip button,.wiz-updown button,.p-close{ position:relative; }
+  .chk::after,.sc-chk::after,.task-link::after,.task-del::after,.edit-btn::after,.month-nav-btn::after,.photo-remove::after,.draw-color::after,.stepper button::after,.sc-step-icons button::after,.sc-tool::after,.graph-row button::after,.wiz-chip button::after,.p-close::after{ content:''; position:absolute; left:50%; top:50%; width:var(--tap-min); height:var(--tap-min); transform:translate(-50%,-50%); }
+  .draw-color::after{ width:36px; height:36px; }
+  .wiz-updown{ gap:4px; }
+  .wiz-updown button{ width:32px; height:26px; }
+
+  /* 「見やすい いろ」の 切りかえボタン(shared.js が 左下に 出す) */
+  .contrast-toggle{ position:fixed; left:12px; bottom:12px; z-index:40; min-height:var(--tap-min); padding:0 14px; border:2px solid var(--line); border-radius:var(--radius-pill); background:#fff; color:var(--ink); font-family:inherit; font-weight:800; font-size:var(--text-xs); box-shadow:0 4px 10px rgba(43,33,24,.12); cursor:pointer; }
+  .contrast-toggle[aria-pressed="true"]{ border-color:var(--forest-deep); }
+
+  /* 端末で「動きを へらす」に して いる ときは、うごきを 止める */
+  @media (prefers-reduced-motion: reduce){
+    *, *::before, *::after{ transition:none !important; animation:none !important; scroll-behavior:auto !important; }
+  }
+
+  /* いんさつ(レポート・一覧の 紙だし用) */
+  @media print{
+    body{ background:#fff; padding:0; display:block; }
+    #app{ max-width:none !important; }
+    button, .tabbar, .footer-links, .sc-toast, .add-task-row, .draft-actions{ display:none !important; }
+    .phase-card, .detail-block, .entry-card, .roster-row, .sc-lane{ break-inside:avoid; }
+    *{ box-shadow:none !important; }
+  }
+/* ==== 共通スタイル ここまで ==== */
+
+  #app{
+    width:100%;
+    max-width:560px;
+  }
+
+  /* ---- header / mascot ---- */
+  .brandbar{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:18px;
+  }
+  .brandbar .badge{
+    background:var(--forest);
+    color:#fff;
+    font-weight:800;
+    font-size:var(--text-sm);
+    padding:6px 12px;
+    border-radius:var(--radius-pill);
+    letter-spacing:.02em;
+  }
+  .brandbar .sub{
+    font-size:var(--text-xs);
+    color:var(--ink-soft);
+    font-weight:500;
+  }
+
+  /* ---- trail ---- */
+  .trail-wrap{
+    background:#fff;
+    border:2px solid var(--line);
+    border-radius:var(--radius-lg);
+    padding:16px 18px 14px;
+    margin-bottom:18px;
+  }
+  .trail-label{
+    font-size:var(--text-xs);
+    font-weight:700;
+    color:var(--ink-soft);
+    margin-bottom:10px;
+  }
+  .trail{
+    position:relative;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+  .trail-line-bg{
+    position:absolute;
+    top:16px; left:16px; right:16px;
+    height:4px;
+    background:var(--line);
+    border-radius:4px;
+    z-index:0;
+  }
+  .trail-line-fg{
+    position:absolute;
+    top:16px; left:16px;
+    height:4px;
+    background:linear-gradient(90deg, var(--forest), var(--sky));
+    border-radius:4px;
+    z-index:1;
+    transition:width .5s ease;
+  }
+  .trail-step{
+    position:relative;
+    z-index:2;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+    flex:1;
+  }
+  .trail-dot{
+    width:34px;height:34px;
+    border-radius:50%;
+    background:#fff;
+    border:3px solid var(--line);
+    display:flex;align-items:center;justify-content:center;
+    font-size:var(--text-md);
+    font-weight:800;
+    color:var(--ink-soft);
+    transition:all .3s ease;
+  }
+  .trail-dot.done{ background:var(--forest); border-color:var(--forest); color:#fff; }
+  .trail-dot.current{ border-color:var(--coral); color:var(--coral-deep); transform:scale(1.12); box-shadow:0 0 0 5px rgba(226,84,45,.15); }
+  .trail-name{ font-size:var(--text-xs); color:var(--ink-soft); font-weight:700; white-space:nowrap; }
+
+  /* ---- mascot card ---- */
+  .mascot-row{
+    display:flex;
+    align-items:flex-end;
+    gap:12px;
+    margin-bottom:20px;
+  }
+  .mascot-svg{ flex-shrink:0; filter:drop-shadow(0 6px 10px rgba(31,93,80,.18)); }
+  .bubble{
+    background:#fff;
+    border:2px solid var(--line);
+    border-radius:var(--radius-lg) var(--radius-lg) var(--radius-lg) 4px;
+    padding:14px 16px;
+    font-size:var(--text-md);
+    line-height:1.6;
+    font-weight:500;
+    flex:1;
+  }
+  .bubble b{ color:var(--forest-deep); }
+
+  /* ---- question card ---- */
+  .qcard{
+    background:#fff;
+    border:2px solid var(--line);
+    border-radius:var(--radius-xl);
+    padding:26px 22px 24px;
+    box-shadow:0 10px 24px rgba(43,33,24,.06);
+  }
+  .qeyebrow{
+    display:inline-block;
+    background:var(--sun);
+    color:var(--sun-ink-deep);
+    font-weight:800;
+    font-size:var(--text-xs);
+    padding:5px 12px;
+    border-radius:var(--radius-pill);
+    margin-bottom:12px;
+  }
+  .qtext{
+    font-size:var(--text-2xl);
+    font-weight:800;
+    line-height:1.55;
+    color:var(--ink);
+    margin-bottom:22px;
+  }
+  .options{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+  }
+  .opt{
+    background:var(--paper-deep);
+    border:2.5px solid transparent;
+    border-radius:var(--radius-lg);
+    padding:18px 10px 14px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:8px;
+    cursor:pointer;
+    text-align:center;
+    font-weight:700;
+    font-size:var(--text-sm);
+    color:var(--ink);
+    transition:transform .15s ease, border-color .15s ease, background .15s ease;
+    min-height:112px;
+    justify-content:center;
+  }
+  .opt .emoji{ font-size:34px; line-height:1; }
+  .opt:hover{ transform:translateY(-3px); border-color:var(--sky); background:#fff; }
+  .opt:active{ transform:translateY(0) scale(.97); }
+
+  /* ---- intro ---- */
+  .intro-wrap{
+    background:#fff;
+    border:2px solid var(--line);
+    border-radius:var(--radius-xl);
+    padding:34px 26px;
+    text-align:center;
+    box-shadow:0 10px 24px rgba(43,33,24,.06);
+  }
+  .intro-title{
+    font-size:var(--text-3xl);
+    font-weight:900;
+    color:var(--forest-deep);
+    margin:16px 0 8px;
+  }
+  .intro-text{
+    font-size:var(--text-md);
+    color:var(--ink-soft);
+    line-height:1.7;
+    font-weight:500;
+    margin-bottom:26px;
+  }
+
+  .cta{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    background:var(--coral);
+    color:#fff;
+    font-weight:800;
+    font-size:var(--text-md);
+    padding:15px 30px;
+    border:none;
+    border-radius:var(--radius-pill);
+    cursor:pointer;
+    box-shadow:0 6px 0 var(--coral-deep);
+    transition:transform .1s ease, box-shadow .1s ease;
+    width:100%;
+  }
+  .cta:active{ transform:translateY(4px); box-shadow:0 2px 0 var(--coral-deep); }
+  .cta.secondary{
+    background:#fff;
+    color:var(--forest-deep);
+    border:2.5px solid var(--forest);
+    box-shadow:none;
+    margin-top:10px;
+  }
+  .cta.secondary:active{ transform:translateY(2px); }
+
+  /* ---- results ---- */
+  .result-title{
+    font-size:var(--text-xl);
+    font-weight:900;
+    color:var(--forest-deep);
+    margin:22px 0 4px;
+  }
+  .result-sub{
+    font-size:var(--text-sm);
+    color:var(--ink-soft);
+    font-weight:500;
+    margin-bottom:16px;
+  }
+  .themes{ display:flex; flex-direction:column; gap:14px; margin-bottom:22px; }
+  .theme-card{
+    background:#fff;
+    border:2.5px solid var(--line);
+    border-radius:var(--radius-lg);
+    padding:18px 18px 16px;
+    display:flex;
+    gap:14px;
+    align-items:flex-start;
+    cursor:pointer;
+    transition:border-color .15s ease, transform .15s ease;
+    position:relative;
+  }
+  .theme-card:hover{ transform:translateY(-2px); border-color:var(--sky); }
+  .theme-card.selected{ border-color:var(--coral); background:var(--tint-warm); }
+  .theme-card .ticon{
+    width:44px;height:44px;flex-shrink:0;
+    border-radius:var(--radius-md);
+    display:flex;align-items:center;justify-content:center;
+    font-size:22px;
+  }
+  .theme-card:nth-of-type(1) .ticon{ background:var(--tint-warm); }
+  .theme-card:nth-of-type(2) .ticon{ background:var(--tint-green); }
+  .theme-card:nth-of-type(3) .ticon{ background:var(--tint-blue); }
+  .theme-card .ttext{
+    font-size:var(--text-md);
+    font-weight:700;
+    line-height:1.6;
+    flex:1;
+  }
+  .theme-card .tlabel{
+    font-size:var(--text-xs);
+    font-weight:800;
+    color:var(--sky-ink);
+    margin-bottom:4px;
+    display:block;
+  }
+  .check-badge{
+    position:absolute;
+    top:-8px; right:-8px;
+    background:var(--coral);
+    color:#fff;
+    width:26px;height:26px;
+    border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:var(--text-sm);
+    font-weight:900;
+    box-shadow:0 3px 6px rgba(0,0,0,.15);
+  }
+
+  .footer-msg{
+    background:var(--forest);
+    color:#fff;
+    border-radius:var(--radius-lg);
+    padding:16px 18px;
+    font-size:var(--text-sm);
+    font-weight:700;
+    line-height:1.6;
+    margin-bottom:16px;
+    display:none;
+  }
+  .footer-msg.show{ display:block; }
+
+  @media (max-width:380px){
+    .options{ grid-template-columns:1fr 1fr; gap:9px; }
+    .opt{ min-height:98px; padding:14px 6px 10px; }
+    .qtext{ font-size:var(--text-xl); }
+  }
+
+
+  /* ==== デザインを そろえる(2026-11-16) ==== */
+  #app{ max-width:720px; }
+  .theme-card .ttext{ font-weight:600; }
+  .opt{ font-size:var(--t-body); }
+  .result-sub, .intro-text{ font-weight:500; }
+  .trail-name{ font-size:var(--t-meta); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ==== 共通スクリプト ここから(共通スタイル/shared.js から 自動で うめこみ。ここは 直接 なおさない) ==== */
+/* 3つのアプリで 共通の しくみ。値や ルールは デザインシステム「My たんきゅう」と 同じ。 */
+
+// 「見やすい いろ」(高コントラスト)の 切りかえ。
+// 画面の 左下に ボタンを 1つ 出す。えらんだ ほうは この 端末に おぼえておく。
+(function(){
+  var KEY = 'tankyu-contrast';
+  var on = false;
+  try{ on = localStorage.getItem(KEY) === '1'; }catch(e){}
+  function apply(){
+    document.documentElement.setAttribute('data-theme', on ? 'contrast' : 'light');
+    var b = document.getElementById('contrast-toggle');
+    if(b){
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.textContent = on ? '🔆 ふつうの いろに もどす' : '🔆 見やすい いろ';
+    }
+  }
+  window.toggleContrast = function(){
+    on = !on;
+    try{ localStorage.setItem(KEY, on ? '1' : '0'); }catch(e){}
+    apply();
+  };
+  function addButton(){
+    if(document.getElementById('contrast-toggle')) return;
+    // <body data-contrast-in-menu> の アプリは、じぶんの メニューに 切りかえを 入れるので ボタンを 出さない
+    if(document.body.hasAttribute('data-contrast-in-menu')) return;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'contrast-toggle';
+    b.className = 'contrast-toggle';
+    b.onclick = window.toggleContrast;
+    document.body.appendChild(b);
+    apply();
+  }
+  apply();
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addButton);
+  else addButton();
+})();
+/* ==== 共通スクリプト ここまで ==== */
+/* ============================================================
+   目次 (このファイルの構成)
+   1. 質問データ & テーマ組み立てロジック
+   2. 画面遷移の状態 (state)
+   3. マスコット / 進み具合バーの部品
+   4. 画面ごとの描画関数 (intro / question / result)
+   5. render() … 今のstateから、上の描画関数を呼び分けるだけ
+   6. イベントハンドラ (ボタン操作)
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   1. 質問データ & テーマ組み立てロジック
+   ------------------------------------------------------------ */
+const Q1 = [
+  {id:'A', emoji:'🐛', label:'いきものを<br>見る・さがす'},
+  {id:'B', emoji:'🔨', label:'こうさく・<br>ものづくり'},
+  {id:'C', emoji:'🔍', label:'なぞ・クイズを<br>考える'},
+  {id:'D', emoji:'⚽', label:'からだを<br>うごかす'},
+];
+const Q2 = [
+  {id:'1', emoji:'🌱', label:'しぜん・<br>いきもの'},
+  {id:'2', emoji:'🏘️', label:'まち・<br>くらし'},
+  {id:'3', emoji:'🚀', label:'みらい・<br>かがく'},
+  {id:'4', emoji:'🎨', label:'ものがたり・<br>アート'},
+];
+const Q3 = [
+  {id:'1', emoji:'🚶', label:'げんばに<br>行って見る', method:'げんばに 行って'},
+  {id:'2', emoji:'📚', label:'本や ネットで<br>しらべる', method:'本や ネットで'},
+  {id:'3', emoji:'🎤', label:'だれかに<br>話を聞く', method:'だれかに 話を 聞いて'},
+  {id:'4', emoji:'🧪', label:'じっけんして<br>たしかめる', method:'じっけんして'},
+];
+const Q4 = [
+  {id:'F', emoji:'👨‍👩‍👧', label:'かぞくや<br>友だち', short:'かぞくや 友だち', message:'かぞくや 友だちの えがおを そうぞうしながら、たんきゅうを すすめよう!'},
+  {id:'T', emoji:'🏘️', label:'町の<br>人たち', short:'町の 人たち', message:'町の 人たちの くらしが よくなるように、すすめよう!'},
+  {id:'K', emoji:'🧒', label:'小さい子や<br>後はい', short:'小さい子', message:'小さい子たちが よろこぶ すがたを そうぞうしながら、すすめよう!'},
+  {id:'N', emoji:'🌍', label:'生きものや<br>みらいの人', short:'生きものや みらいの人', message:'生きものや みらいの人の ことを 考えながら、すすめよう!'},
+];
+
+// 話題(調べる対象)の名詞句。文末の動詞・受益者は選んだQ1/Q4から組み立てる
+const MATRIX = {
+  A1:["<ruby>近所<rt>きんじょ</rt></ruby>の<ruby>川<rt>かわ</rt></ruby>や公園に いる生きもの","<ruby>冬<rt>ふゆ</rt></ruby>みんする<ruby>虫<rt>むし</rt></ruby>の ひみつ"],
+  A2:["町にすむ ノラ<ruby>猫<rt>ねこ</rt></ruby>の くらし","学校のまわりの 生きものマップ"],
+  A3:["<ruby>絶滅<rt>ぜつめつ</rt></ruby>しそうな 生きものの くらし","生きものと ペットロボットの ちがい"],
+  A4:["<ruby>物語<rt>ものがたり</rt></ruby>に出てくる 生きものの ひみつ","生きものが <ruby>主人公<rt>しゅじんこう</rt></ruby>の 絵本"],
+  B1:["<ruby>自然<rt>しぜん</rt></ruby>に やさしい <ruby>道具<rt>どうぐ</rt></ruby>","<ruby>植物<rt>しょくぶつ</rt></ruby>を そだてる べんりな<ruby>道具<rt>どうぐ</rt></ruby>"],
+  B2:["町の <ruby>困<rt>こま</rt></ruby>りごとを <ruby>解決<rt>かいけつ</rt></ruby>する <ruby>道具<rt>どうぐ</rt></ruby>","<ruby>商店街<rt>しょうてんがい</rt></ruby>で <ruby>役立<rt>やくだ</rt></ruby>つ アイデアグッズ"],
+  B3:["<ruby>未来<rt>みらい</rt></ruby>の <ruby>乗<rt>の</rt></ruby>り<ruby>物<rt>もの</rt></ruby>の アイデア","AIロボットの おもちゃ"],
+  B4:["<ruby>物語<rt>ものがたり</rt></ruby>の<ruby>世界<rt>せかい</rt></ruby>に 出てくる <ruby>道具<rt>どうぐ</rt></ruby>","オリジナルの ボードゲーム"],
+  C1:["雲の形と 天気の<ruby>関係<rt>かんけい</rt></ruby>","<ruby>紅葉<rt>こうよう</rt></ruby>が 色づく しくみ"],
+  C2:["町の名前の <ruby>由来<rt>ゆらい</rt></ruby>","<ruby>商店街<rt>しょうてんがい</rt></ruby>の <ruby>値段<rt>ねだん</rt></ruby>の ひみつ"],
+  C3:["AIが 考える しくみ","<ruby>宇宙<rt>うちゅう</rt></ruby>に のこる なぞ"],
+  C4:["<ruby>昔話<rt>むかしばなし</rt></ruby>に かくれた なぞ","<ruby>物語<rt>ものがたり</rt></ruby>の <ruby>伏線<rt>ふくせん</rt></ruby>の しくみ"],
+  D1:["生きものの <ruby>動<rt>うご</rt></ruby>き方から 考える スポーツ","<ruby>自然<rt>しぜん</rt></ruby>の中で できる <ruby>運動<rt>うんどう</rt></ruby>"],
+  D2:["町の <ruby>運動<rt>うんどう</rt></ruby>しせつ マップ","地いきの スポーツ大会の <ruby>歴史<rt>れきし</rt></ruby>"],
+  D3:["<ruby>未来<rt>みらい</rt></ruby>の スポーツの すがた","スポーツと AIの <ruby>関<rt>かか</rt></ruby>わり"],
+  D4:["スポーツ<ruby>選手<rt>せんしゅ</rt></ruby>の <ruby>物語<rt>ものがたり</rt></ruby>","<ruby><ruby>運動<rt>うんどう</rt></ruby>会<rt>うんどうかい</rt></ruby>を <ruby>盛<rt>も</rt></ruby>り上げる アイデア"],
+};
+
+// Q1のカテゴリごとの「調べ方→届け方」動詞セット(誰かに伝える/とどけるところまでを型に含める)
+const ACTION_VERBS = {
+  A:{mid:'しらべて', end:'<ruby>伝<rt>つた</rt></ruby>えよう'},
+  B:{mid:'作って', end:'とどけよう'},
+  C:{mid:'とき明かして', end:'<ruby>伝<rt>つた</rt></ruby>えよう'},
+  D:{mid:'考えて', end:'楽しんでもらおう'},
+};
+
+// 3つ目の提案:受益者を主語にした「だれのために、どう調べるか」型
+const THIRD_TEMPLATE = {
+  A:(who,m)=>`${who}の ために、${m}、いきものの ひみつを さがしてみよう`,
+  B:(who,m)=>`${who}の ために、${m}、自分だけの どうぐを 考えてみよう`,
+  C:(who,m)=>`${who}の ために、${m}、気になる ふしぎを とき明かそう`,
+  D:(who,m)=>`${who}の ために、${m}、からだを <ruby>使<rt>つか</rt></ruby>った ぎもんを しらべてみよう`,
+};
+
+/* ------------------------------------------------------------
+   2. 画面遷移の状態 (state)
+   ------------------------------------------------------------ */
+const STEPS = ['q1','q2','q3','q4'];
+let state = { step:'intro', answers:{}, selected:null };
+
+/* ------------------------------------------------------------
+   3. マスコット / 進み具合バーの部品
+   ------------------------------------------------------------ */
+function mascotSVG(size){
+  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="50" cy="54" r="34" fill="#1F5D50"/>
+    <circle cx="50" cy="54" r="27" fill="#FBF3E2"/>
+    <circle cx="50" cy="18" r="5" fill="#F4A93B"/>
+    <rect x="48" y="20" width="4" height="12" rx="2" fill="#1F5D50"/>
+    <circle cx="39" cy="52" r="6" fill="#2B2118"/>
+    <circle cx="61" cy="52" r="6" fill="#2B2118"/>
+    <circle cx="37" cy="50" r="2" fill="#fff"/>
+    <circle cx="59" cy="50" r="2" fill="#fff"/>
+    <path d="M40 64 Q50 72 60 64" stroke="#E2542D" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <rect x="14" y="48" width="8" height="16" rx="4" fill="#3E8FB0"/>
+    <rect x="78" y="48" width="8" height="16" rx="4" fill="#3E8FB0"/>
+  </svg>`;
+}
+
+function trailHTML(){
+  const names = ['しつもん1','しつもん2','しつもん3','しつもん4'];
+  const currentIdx = STEPS.indexOf(state.step);
+  const pct = state.step==='intro' ? 0 : state.step==='result' ? 100 : (currentIdx/(STEPS.length-1))*100;
+  let dots = STEPS.map((s,i)=>{
+    let cls = 'trail-dot';
+    let inner = i+1;
+    if(state.step==='result' || currentIdx>i) { cls+=' done'; inner='✓'; }
+    else if(currentIdx===i){ cls+=' current'; }
+    return `<div class="trail-step"><div class="${cls}">${inner}</div><div class="trail-name">${names[i]}</div></div>`;
+  }).join('');
+  return `<div class="trail-wrap">
+    <div class="trail-label">🧭 たんけんの みちのり</div>
+    <div class="trail">
+      <div class="trail-line-bg"></div>
+      <div class="trail-line-fg" style="width:${pct}%"></div>
+      ${dots}
+    </div>
+  </div>`;
+}
+
+/* ------------------------------------------------------------
+   4. 画面ごとの描画関数 (intro / question / result)
+   ------------------------------------------------------------ */
+function renderBrandbar(){
+  return `<div class="brandbar">${mascotSVG(30)}<div><div class="badge">My たんきゅう</div></div><div class="sub" style="margin-left:auto;">テーマさがし たいけん</div></div>`;
+}
+
+function renderIntroScreen(){
+  return `<div class="intro-wrap">
+    ${mascotSVG(76)}
+    <div class="intro-title">たんきゅうロボと<br>テーマを さがそう!</div>
+    <div class="intro-text">4つの しつもんに こたえるだけ。<br>きみに ぴったりの <b>たんきゅうテーマ</b> を、いっしょに 見つけよう。</div>
+    <button class="cta" onclick="goTo('q1')">🚩 はじめる</button>
+  </div>`;
+}
+
+function renderQuestionScreen(){
+  let html = trailHTML();
+  const qnum = STEPS.indexOf(state.step)+1;
+  const qdata = [
+    {opts:Q1, text:'いちばん わくわくするのは、どんな時?', eyebrow:'しつもん '+qnum},
+    {opts:Q2, text:'きょうみが あるのは、どんなこと?', eyebrow:'しつもん '+qnum},
+    {opts:Q3, text:'しらべるなら、どんな <ruby>方法<rt>ほうほう</rt></ruby>が すき?', eyebrow:'しつもん '+qnum},
+    {opts:Q4, text:'たんきゅうで、だれの<br><ruby>役<rt>やく</rt></ruby>に 立ちたい?', eyebrow:'しつもん '+qnum},
+  ][qnum-1];
+  html += `<div class="qcard">
+    <span class="qeyebrow">${qdata.eyebrow} / 4</span>
+    <div class="qtext">${qdata.text}</div>
+    <div class="options">
+      ${qdata.opts.map(o=>`<div class="opt" onclick="answer('${state.step}','${o.id}')"><span class="emoji">${o.emoji}</span><span>${o.label}</span></div>`).join('')}
+    </div>
+  </div>`;
+  return html;
+}
+
+// 4つの回答から、3つの たんきゅうテーマ文と「だれのために」を組み立てる
+function buildThemes(){
+  const a = state.answers;
+  const key = a.q1 + a.q2;
+  const pair = MATRIX[key] || MATRIX['A1'];
+  const methodObj = Q3.find(o=>o.id===a.q3);
+  const beneficiary = Q4.find(o=>o.id===a.q4);
+  const verbs = ACTION_VERBS[a.q1];
+
+  // どのテーマも「◯◯に 伝えよう/とどけよう」まで含む文にする = ゴールに"だれかの役に立つ"を組み込む
+  // 人(家族・町・小さい子)には「伝える/とどける」でよいが、生きもの・みらいの人には「伝える」が不自然なので結びを変える
+  const tail = beneficiary.id === 'N'
+    ? `${beneficiary.short}の ために、やくだてよう`
+    : `${beneficiary.short}に ${verbs.end}`;
+  const theme1 = `${pair[0]}を ${verbs.mid}、${tail}`;
+  const theme2 = `${pair[1]}を ${verbs.mid}、${tail}`;
+  const theme3 = THIRD_TEMPLATE[a.q1](beneficiary.short, methodObj.method);
+  return { themes: [theme1, theme2, theme3], beneficiary };
+}
+
+function renderResultScreen(){
+  let html = trailHTML();
+  const { themes, beneficiary } = buildThemes();
+  const q4msg = beneficiary.message;
+
+  html += `<div class="mascot-row">
+    ${mascotSVG(56)}
+    <div class="bubble">きみの こたえから、<b>3つのテーマ</b> を 考えてみたよ!<br>どれも <b>${beneficiary.short}</b> に <ruby>役立<rt>やくだ</rt></ruby>つ たんきゅうだよ。気になるものを タップしてね。</div>
+  </div>`;
+  html += `<div class="result-title">🌟 おすすめの たんきゅうテーマ</div>
+  <div class="result-sub">えらんだテーマは、さいごに ${beneficiary.short} に とどけよう</div>`;
+  html += `<div class="themes">`;
+  themes.forEach((t,i)=>{
+    const icons = ['🔎','🗺️','💫'];
+    const labels = ['テーマ A','テーマ B','テーマ C'];
+    const sel = state.selected===i ? 'selected' : '';
+    html += `<div class="theme-card ${sel}" onclick="selectTheme(${i})">
+      ${state.selected===i?'<div class="check-badge">✓</div>':''}
+      <div class="ticon">${icons[i]}</div>
+      <div class="ttext"><span class="tlabel">${labels[i]}</span>${t}</div>
+    </div>`;
+  });
+  html += `</div>`;
+  html += `<div class="footer-msg ${state.selected!==null?'show':''}">${q4msg}<br>この テーマで、たんけんノートを 書きはじめよう!</div>`;
+  html += `<button class="cta secondary" onclick="restart()">🔄 もういちど しつもんに こたえる</button>`;
+  return html;
+}
+
+/* ------------------------------------------------------------
+   5. render() … 今のstateから、上の描画関数を呼び分けるだけ
+   ------------------------------------------------------------ */
+function render(){
+  const app = document.getElementById('app');
+  let html = renderBrandbar();
+
+  if(state.step==='intro') html += renderIntroScreen();
+  else if(STEPS.includes(state.step)) html += renderQuestionScreen();
+  else if(state.step==='result') html += renderResultScreen();
+
+  app.innerHTML = html;
+}
+
+/* ------------------------------------------------------------
+   6. イベントハンドラ (ボタン操作)
+   ------------------------------------------------------------ */
+function goTo(step){ state.step = step; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+function answer(step, id){
+  const key = 'q'+step.slice(1);
+  state.answers[key] = id;
+  const idx = STEPS.indexOf(step);
+  if(idx < STEPS.length-1){ goTo(STEPS[idx+1]); }
+  else { state.step='result'; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+}
+function selectTheme(i){ state.selected = i; render(); }
+function restart(){ state = {step:'intro', answers:{}, selected:null}; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+
+// 初回表示
+render();
+</script>
+</body>
+</html>

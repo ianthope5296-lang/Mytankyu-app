@@ -1,0 +1,7 @@
+# 授業資料（Word・PDF。個人情報を含むものがある）と、Git以前の古い版は Git に入れない
+授業資料/
+古い版/
+# Mac が自動で作るファイル
+.DS_Store
+# Claude Code の個人設定（ほかのフォルダの作業の記録も入っている）
+.claude/settings.local.json
