@@ -523,24 +523,25 @@
     2. 日付・文字列まわりの ユーティリティ
     3. デモ用の 初期データ (seed)
     4. アプリ全体の状態 (state)
-    5. 保存・読み込み (window.storage)
+    5. 保存・読み込み (localStorage。Claude のプレビューでは window.storage)
     6. マスコットSVG
-    7. れんぞく日数・週間カレンダー・月間カレンダー
-    8. ゴールから けいかくを 作る ウィザード
-    9. せいちょうカード・はっぴょう下書き
-   10. render() 本体と、画面ごとの描画関数 (plan/wizard/list/present/edit/detail/gallery)
-   11. きろく編集フォームの 共通パーツ (テーマカード・入力欄など)
-   12. 記録の「ヒントをもらう」AI連携
-   13. 画面遷移・ナビゲーション操作
-   14. 記録編集フォームの 入力保持ヘルパー
-   15. 添付: 写真
-   16. 添付: 図をかく (お絵かき)
-   17. 添付: グラフ・ベン図を作る
-   18. 添付: Webから いんよう
-   19. 記録の保存・削除
-   20. けいかくタスクの 追加・完了・削除
-   21. 先生とのリアルタイム連携 (Firebase)
-   22. 起動
+    7. 画面の上の バー・メニュー・お知らせ(トースト)・画面の はば
+    8. 🪜ステップチャート: データの まとめ方
+    9. 🪜ステップチャート: 操作 (ふやす・なおす・けす・ならべかえ・もどる・新たな課題)
+   10. 🪜けいかく画面の 描画 (つぎに やること・ステップチャート・そうさシート)
+   11. ゴールから けいかくを 作る ウィザード
+   12. render() 本体と、画面の 切りかえ
+   13. 画面の 共通パーツ (テーマカード・入力欄など)
+   14. きろく一覧・くわしく 見る・レポート (れんぞく日数・週間カレンダー)
+   15. せいちょうカード・はっぴょう
+   16. きろくの 編集画面 (入力の 保持・ヒント・保存・削除)
+   17. 添付: 写真
+   18. 添付: 図をかく (お絵かき・せんの りれきベース)
+   19. 添付: グラフを 作る
+   20. 添付: ベン図で 比べる
+   21. 添付: Webから いんよう(引用)
+   22. 先生との リアルタイム連携 (Firebase)
+   23. 起動
    ============================================================ */
 
 /* ------------------------------------------------------------
@@ -591,6 +592,8 @@ function formatDue(iso){
   const d = new Date(iso+'T00:00:00');
   return (d.getMonth()+1)+'/'+d.getDate()+' まで';
 }
+function escapeAttr(s){ return (s||'').replace(/'/g,"&#39;"); }
+function esc(s){ return (s||'').replace(/</g,'&lt;'); }
 
 /* ------------------------------------------------------------
    3. デモ用の 初期データ (seed)
@@ -641,23 +644,19 @@ let theme = DEFAULT_THEME;
 let plan = {};
 let draft = null; // {intro, body, outro}
 let savedFlash = false;
-
 // --- どの画面/タブを表示しているか ---
 let view = 'plan'; // plan | list | present | edit | detail | gallery | wizard
 let galleryFilter = 'all'; // all | drawing | graph | web | photo
 let galleryReturnView = 'list';
-
 // --- 記録の一覧・詳細・編集で使う選択状態 ---
 let editingId = null;
 let selectedId = null;
 let editingTheme = false;
 let formError = '';
-
 // --- 記録編集フォーム: 添付ファイルの共通状態 ---
 let tempAttachments = []; // このセッションで編集中の 添付の はいれつ(複数OK)
 let attachMode = 'picker'; // picker | drawing | drawing-choice | graph | web
 let showMoreAttach = false; // かんたん版: Web・図・グラフ・ベン図は「＋ほかの ほうほう」を おしたときだけ 出す
-
 // --- 添付: グラフ作成 ---
 let attachGraphRows = [];
 let attachGraphTitle = '';
@@ -665,7 +664,6 @@ let attachGraphUnit = '';
 let attachGraphChartType = 'bar'; // bar | pie | line
 let attachGraphUserPicked = false; // ユーザーが 手で 種類を えらんだら true(それ以降は 自動おすすめで 上書きしない)
 let editingGraphAttachId = null; // つづきから へんしゅうしている グラフの添付id
-
 // --- 添付: ベン図(比べて 自分の考えを もつ ための 思考ツール) ---
 let attachVennLabelA = '';
 let attachVennLabelB = '';
@@ -673,23 +671,19 @@ let attachVennOnlyAText = ''; // テキストエリアの 中身(1行に 1こ)
 let attachVennOnlyBText = '';
 let attachVennBothText = '';
 let editingVennAttachId = null; // つづきから へんしゅうしている ベン図の添付id
-
 // --- 添付: Webから いんよう ---
 let attachWebText = '';
 let attachWebImage = null;
 let attachWebSource = '';
 let webCiteTouched = false;
-
 // --- 添付: 図をかく(お絵かき) ---
 let drawStrokes = []; // いま かいている(または つづきから かいている)図の せんの りれき
 let drawMode = 'pen'; // pen | eraser | object-eraser
 let drawColor = '#2B2118';
 let drawSize = 4;
 let editingAttachId = null; // つづきから かいている ばあい、その添付のid
-
 // --- けいかくタスクとの ひもづけ・カレンダー表示 ---
 let linked = null; // {type:'task', phaseId, taskId, text}
-
 // --- 🪜ステップチャート(diagramPlanHTML)の 画面の一時状態(保存しない) ---
 let nextStepId = null; // 「★つぎに やること」に なっている タスクid
 let editingTopic = null; // 名前を編集中の トピック名(旧名)
@@ -698,10 +692,8 @@ let historyOpenIdx = null; // 開いている過去のステップチャート(p
 let dragCtx = null; // レーンの ドラッグ並び替え状態
 let scTopicNamesSnapshot = []; // 直近の描画での トピック名の並び(ドラッグ終了時の並び替え確定に使う)
 let undoStack = []; // 「↩️もどる」用のスナップショット(ページ内メモリのみ、最大8件)
-
 // --- 🪜ステップチャート: 過去のステップチャート(アーカイブ) ---
 let planHistory = []; // { theme, plan, archivedAt } の配列
-
 // --- ゴールから けいかくを 作る ウィザード ---
 let wizardStep = 0; // 0 = 非表示
 let wizardItems = []; // {id, text, phaseId, due}
@@ -709,21 +701,24 @@ let wizardError = '';
 let aiSuggestions = null; // AIが考えた れい(配列) or null
 let aiLoading = false;
 let aiError = '';
-
 // --- AI提案: 記録の「ふしぎ・次にやること」ヒント用 ---
 let entryAiSuggestions = null;
 let entryAiLoading = false;
 let entryAiError = '';
-
 // --- 先生とのリアルタイム連携 (Firebase) ---
 let roomCode = null; // 教室コード(先生と共有する合言葉)
 let studentIdentity = null; // {classLabel, number, name}
 let studentKey = null; // Firestore の ドキュメントID用に 組み立てた固定キー
 let firebaseReady = false; // firebase.initializeApp が 成功したか
 let teacherComments = []; // 先生から とどいた コメント(新しい じゅんに 最大5件)
+/* ---- ステップを タップしたときの そうさシート ---- */
+let sheetStep = null; // { phaseId, taskId, laneIdx }
+let sheetMode = null; // null | 'edit' | 'confirm'
+/* ---- 上の バーと「⚙️ そのほか」メニュー ---- */
+let menuOpen = false;
 
 /* ------------------------------------------------------------
-   5. 保存・読み込み (window.storage)
+   5. 保存・読み込み (localStorage。Claude のプレビューでは window.storage)
    ------------------------------------------------------------ */
 // Claude のプレビュー以外(タブレットで ファイルを ひらいたとき)は window.storage が ないので、
 // その ばあいは ブラウザの localStorage に ほぞんする(これが ないと、ひらきなおすたびに デモに もどってしまう)
@@ -786,36 +781,64 @@ function mascotSVG(size){
 }
 
 /* ------------------------------------------------------------
-   7. れんぞく日数・週間カレンダー・月間カレンダー
+   7. 画面の上の バー・メニュー・お知らせ(トースト)・画面の はば
    ------------------------------------------------------------ */
-function computeStreak(){
-  const set = new Set(entries.map(e=>e.date));
-  const latestHasToday = set.has(todayISO());
-  const latestHasYesterday = set.has(isoOf(daysAgo(1)));
-  if(!latestHasToday && !latestHasYesterday) return 0;
-  let streak = 0;
-  let offset = latestHasToday ? 0 : 1;
-  while(set.has(isoOf(daysAgo(offset)))){ streak++; offset++; }
-  return streak;
+function toggleMenu(){ menuOpen = !menuOpen; render(); }
+function menuAction(fn){ menuOpen = false; fn(); }
+function topbarHTML(){
+  const tabbed = (view==='plan' || view==='list' || view==='present');
+  let html = `<header class="topbar"><div class="brand">${mascotSVG(30)}<span>My たんきゅう</span></div>`;
+  if(tabbed){
+    html += `<nav class="tabs" aria-label="画面の きりかえ">
+      <button class="tab ${view==='plan'?'on':''}" onclick="switchTab('plan')">🪜 けいかく</button>
+      <button class="tab ${view==='list'?'on':''}" onclick="switchTab('list')">📔 きろく</button>
+      <button class="tab ${view==='present'?'on':''}" onclick="switchTab('present')">📣 はっぴょう</button>
+    </nav>`;
+  }
+  html += `<button class="more-btn" aria-haspopup="true" aria-expanded="${menuOpen?'true':'false'}" onclick="toggleMenu()">⚙️ そのほか</button></header>`;
+  if(menuOpen){
+    const undoTop = undoStack[undoStack.length-1];
+    const contrastOn = document.documentElement.getAttribute('data-theme')==='contrast';
+    html += `<div class="menu-scrim" onclick="toggleMenu()"></div>
+    <div class="menu-panel" role="menu">
+      <button role="menuitem" onclick="menuAction(()=>{ view='plan'; editTheme(); })">🎯 ゴールを なおす</button>
+      <button role="menuitem" onclick="menuAction(startWizard)">🧭 けいかくを 作りなおす</button>
+      <button role="menuitem" ${undoTop?'':'disabled'} onclick="menuAction(undoLastChange)">↩️ さっきの そうさを もどす${undoTop?`<span class="sub">${esc(undoTop.label)}</span>`:''}</button>
+      <div class="sep"></div>
+      <button role="menuitem" onclick="menuAction(()=>{ toggleContrast(); render(); })">🔆 見やすい いろ<span class="sub">${contrastOn?'オン':'オフ'}</span></button>
+      <button role="menuitem" onclick="menuAction(()=>{ view='gallery'; render(); })">📄 レポートを 見る・いんさつ</button>
+      <div class="sep"></div>
+      <button role="menuitem" onclick="menuAction(resetDemo)">🔄 デモを リセットする</button>
+    </div>`;
+  }
+  return html;
 }
-function calendarHTML(){
-  const set = new Set(entries.map(e=>e.date));
-  let days = [];
-  for(let i=6;i>=0;i--){ days.push(daysAgo(i)); }
-  const cells = days.map(d=>{
-    const iso = isoOf(d);
-    const filled = set.has(iso);
-    const isToday = iso===todayISO();
-    let cls = 'cal-dot'+(filled?' filled':'')+(isToday?' today':'');
-    return `<div class="cal-day"><div class="cal-wd">${WD[d.getDay()]}</div><div class="${cls}">${filled?'✓':d.getDate()}</div></div>`;
-  }).join('');
-  return `<div class="cal-wrap"><div class="cal-label">🗓️ この一週間の きろく</div><div class="cal-row">${cells}</div></div>`;
+function showToast(msg, withUndo){
+  const el = document.getElementById('sc-toast');
+  if(!el) return;
+  el.textContent = msg;
+  el.classList.toggle('has-action', !!withUndo);
+  if(withUndo){
+    const b = document.createElement('button');
+    b.textContent = '↩️ もどす';
+    b.onclick = ()=>{ el.classList.remove('show'); undoLastChange(); };
+    el.appendChild(b);
+  }
+  el.classList.add('show');
+  clearTimeout(window.__scToastTimer);
+  window.__scToastTimer = setTimeout(()=>{ el.classList.remove('show'); }, 3200);
 }
-function escapeAttr(s){ return (s||'').replace(/'/g,"&#39;"); }
-function esc(s){ return (s||'').replace(/</g,'&lt;'); }
+/* ---- 画面の実効幅に応じて横スクロール/折り返しを切り替える(けいかくタブの🪜ステップチャート表示中のみ) ---- */
+function updateWideChartClass(){
+  // けいかく画面だけ はばを 広げる(たて 720px / 広い 画面は 2れつ。CSS の body.plan-view を 参照)
+  document.body.classList.toggle('plan-view', view==='plan');
+  document.body.classList.remove('wide-chart');
+}
+window.addEventListener('resize', updateWideChartClass);
 
-
-
+/* ------------------------------------------------------------
+   8. 🪜ステップチャート: データの まとめ方
+   ------------------------------------------------------------ */
 // --- 🪜ステップチャート(けいかくの ステップチャート表示) ---
 // タスクを トピック(t.topic)ごとに まとめる。isFinalSummaryの タスクは べつ扱い、
 // トピックが 無いタスク(手動追加・デモ初期データ)は「そのほか」に まとめる
@@ -865,7 +888,35 @@ function groupTasksByTopic(sourcePlan){
   const topics = order.filter(n=>byName[n]).map(n=>byName[n]);
   return { topics, finalTask, others };
 }
+/* ---- ★つぎに やること(ステップチャートの じゅんばんで、まだ おわっていない さいしょの ステップ) ---- */
+function findNextStep(){
+  const { topics, finalTask, others } = groupTasksByTopic();
+  for(const t of topics){ for(const it of t.items){ if(!it.task.done) return { ...it, where:`「${t.name}」の ステップ` }; } }
+  for(const it of others){ if(!it.task.done) return { ...it, where:'そのほかの タスク' }; }
+  if(finalTask && !finalTask.task.done) return { ...finalTask, where:'さいごの まとめ' };
+  return null;
+}
+/* ---- ステップの 文を みじかく 見せる(レーンの 見出しと おなじ トピック名を くりかえさない) ----
+   もとの 文(task.text)は そのまま のこし、表示だけ みじかく する。シートでは もとの 文も 見せる。 */
+function shortStepText(text, topicName){
+  let s = (text||'').trim();
+  if(topicName){
+    const t = topicName.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    s = s.replace(new RegExp('^しらべた「'+t+'」を、?\\s*'), '');
+    s = s.replace(new RegExp('^'+t+'(の、|について、|について |の |を |は |が |で )'), '');
+  }
+  s = s.replace(/\s*\([^()]*\)\s*$/, '').trim();
+  return s || (text||'');
+}
+function shortFinalText(text, topicCount){
+  const m = (text||'').match(/^(.+?)を まとめて、(.+?)。(.*)$/);
+  if(m && m[1].includes('・')) return { main:`${topicCount}つを まとめて、${m[2]}`, sub:m[3].trim() };
+  return { main:text||'', sub:'' };
+}
 
+/* ------------------------------------------------------------
+   9. 🪜ステップチャート: 操作 (ふやす・なおす・けす・ならべかえ・もどる・新たな課題)
+   ------------------------------------------------------------ */
 async function editStepText(phaseId, taskId, newText){
   const t = plan[phaseId] && plan[phaseId].tasks.find(x=>x.id===taskId);
   if(!t || !newText.trim() || newText.trim()===t.text) return;
@@ -889,7 +940,6 @@ async function addTopicStep(topicName, text){
   plan.p3.tasks.push({ id:'t'+Date.now()+Math.random().toString(36).slice(2,5), text:text.trim(), done:false, due:null, topic:topicName });
   await saveData();
 }
-
 function startRenameTopic(name){
   editingTopic = name; render();
   const el = document.getElementById('topic-input-'+scTopicNamesSnapshot.indexOf(name));
@@ -916,7 +966,6 @@ async function renameTopic(oldName, newName){
   else ensureTopicOrder(); // 万一 見つからなければ、通常の補完ロジックに任せる
   await saveData();
 }
-
 /* ---- レーンの並び替え(⠿ハンドルを直接ドラッグ。Pointer Eventsでタッチ/マウス/トラックパッドを統一) ---- */
 function renumberLaneBadges(){
   const container = document.getElementById('sc-lanes-container');
@@ -974,7 +1023,6 @@ async function laneDragEnd(e){
   dragCtx = null;
   render();
 }
-
 /* ---- 「新たな課題」→ 新しいステップチャートを作る ---- */
 function emptyPlan(){
   return { p1:{tasks:[]}, p2:{tasks:[]}, p3:{tasks:[]}, p4:{tasks:[]}, topicOrder:[], newQuestion:'' };
@@ -993,13 +1041,11 @@ function syncRepeatBtn(){
   if(!btn) return;
   btn.disabled = !plan.newQuestion || !plan.newQuestion.trim();
 }
-
 /* ---- 過去のステップチャート(アーカイブ)の開閉 ---- */
 function toggleArchivedPlan(idx){
   historyOpenIdx = (historyOpenIdx===idx) ? null : idx;
   render();
 }
-
 /* ---- 「↩️もどる」(誤操作の取り消し。ページ内メモリのみ、最大8件) ---- */
 function pushUndo(label){
   undoStack.push({
@@ -1021,57 +1067,43 @@ async function undoLastChange(){
   render();
   showToast(`「${entry.label}」を もとに もどしたよ`);
 }
-function showToast(msg, withUndo){
-  const el = document.getElementById('sc-toast');
-  if(!el) return;
-  el.textContent = msg;
-  el.classList.toggle('has-action', !!withUndo);
-  if(withUndo){
-    const b = document.createElement('button');
-    b.textContent = '↩️ もどす';
-    b.onclick = ()=>{ el.classList.remove('show'); undoLastChange(); };
-    el.appendChild(b);
-  }
-  el.classList.add('show');
-  clearTimeout(window.__scToastTimer);
-  window.__scToastTimer = setTimeout(()=>{ el.classList.remove('show'); }, 3200);
+function openStepSheet(phaseId, taskId, laneIdx){ sheetStep = { phaseId, taskId, laneIdx }; sheetMode = null; render(); }
+function closeStepSheet(){ sheetStep = null; sheetMode = null; render(); }
+async function toggleTaskFromSheet(){
+  const { phaseId, taskId } = sheetStep;
+  sheetStep = null; sheetMode = null;
+  await toggleTask(phaseId, taskId);
+}
+async function saveSheetEdit(){
+  const { phaseId, taskId } = sheetStep;
+  const el = document.getElementById('sheet-edit');
+  const val = el ? el.value : '';
+  sheetStep = null; sheetMode = null;
+  await editStepText(phaseId, taskId, val);
+  render();
+  showToast('✏️ なおしたよ', true);
+}
+async function deleteFromSheet(){
+  const { phaseId, taskId } = sheetStep;
+  sheetStep = null; sheetMode = null;
+  await diagramDeleteStep(phaseId, taskId);
+  showToast('🗑️ けしたよ', true);
+}
+async function toggleTask(phaseId, taskId){
+  const t = plan[phaseId].tasks.find(x=>x.id===taskId);
+  t.done = !t.done;
+  await saveData();
+  render();
+}
+async function deleteTask(phaseId, taskId){
+  plan[phaseId].tasks = plan[phaseId].tasks.filter(x=>x.id!==taskId);
+  await saveData();
+  render();
 }
 
-/* ---- 画面の実効幅に応じて横スクロール/折り返しを切り替える(けいかくタブの🪜ステップチャート表示中のみ) ---- */
-function updateWideChartClass(){
-  // けいかく画面だけ はばを 広げる(たて 720px / 広い 画面は 2れつ。CSS の body.plan-view を 参照)
-  document.body.classList.toggle('plan-view', view==='plan');
-  document.body.classList.remove('wide-chart');
-}
-window.addEventListener('resize', updateWideChartClass);
-
-/* ---- ★つぎに やること(ステップチャートの じゅんばんで、まだ おわっていない さいしょの ステップ) ---- */
-function findNextStep(){
-  const { topics, finalTask, others } = groupTasksByTopic();
-  for(const t of topics){ for(const it of t.items){ if(!it.task.done) return { ...it, where:`「${t.name}」の ステップ` }; } }
-  for(const it of others){ if(!it.task.done) return { ...it, where:'そのほかの タスク' }; }
-  if(finalTask && !finalTask.task.done) return { ...finalTask, where:'さいごの まとめ' };
-  return null;
-}
-
-/* ---- ステップの 文を みじかく 見せる(レーンの 見出しと おなじ トピック名を くりかえさない) ----
-   もとの 文(task.text)は そのまま のこし、表示だけ みじかく する。シートでは もとの 文も 見せる。 */
-function shortStepText(text, topicName){
-  let s = (text||'').trim();
-  if(topicName){
-    const t = topicName.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-    s = s.replace(new RegExp('^しらべた「'+t+'」を、?\\s*'), '');
-    s = s.replace(new RegExp('^'+t+'(の、|について、|について |の |を |は |が |で )'), '');
-  }
-  s = s.replace(/\s*\([^()]*\)\s*$/, '').trim();
-  return s || (text||'');
-}
-function shortFinalText(text, topicCount){
-  const m = (text||'').match(/^(.+?)を まとめて、(.+?)。(.*)$/);
-  if(m && m[1].includes('・')) return { main:`${topicCount}つを まとめて、${m[2]}`, sub:m[3].trim() };
-  return { main:text||'', sub:'' };
-}
-
+/* ------------------------------------------------------------
+   10. 🪜けいかく画面の 描画 (つぎに やること・ステップチャート・そうさシート)
+   ------------------------------------------------------------ */
 /* ---- ステップ 1つ(●を タップで できた/まだ、文を タップで そうさシート) ---- */
 function scStepHTML(phaseId, task, isFinal, topicName, laneIdx){
   const isNext = nextStepId === task.id;
@@ -1082,7 +1114,6 @@ function scStepHTML(phaseId, task, isFinal, topicName, laneIdx){
     <button class="pl-step-txt" onclick="openStepSheet('${phaseId}','${task.id}',${laneIdx})">${esc(label)}${isNext?'<small class="tag">★ つぎ</small>':''}${task.due?`<small class="due">${formatDue(task.due)}</small>`:''}</button>
   </li>`;
 }
-
 /* ---- レーン(トピックの 列) ---- */
 function scLaneHTML(topic, idx){
   const done = topic.items.filter(it=>it.task.done).length;
@@ -1109,12 +1140,6 @@ function scLaneHTML(topic, idx){
   html += `</div>`;
   return html;
 }
-
-/* ---- ステップを タップしたときの そうさシート ---- */
-let sheetStep = null; // { phaseId, taskId, laneIdx }
-let sheetMode = null; // null | 'edit' | 'confirm'
-function openStepSheet(phaseId, taskId, laneIdx){ sheetStep = { phaseId, taskId, laneIdx }; sheetMode = null; render(); }
-function closeStepSheet(){ sheetStep = null; sheetMode = null; render(); }
 function stepSheetHTML(){
   if(!sheetStep) return '';
   const { phaseId, taskId, laneIdx } = sheetStep;
@@ -1144,60 +1169,6 @@ function stepSheetHTML(){
     ${body}
   </div>`;
 }
-async function toggleTaskFromSheet(){
-  const { phaseId, taskId } = sheetStep;
-  sheetStep = null; sheetMode = null;
-  await toggleTask(phaseId, taskId);
-}
-async function saveSheetEdit(){
-  const { phaseId, taskId } = sheetStep;
-  const el = document.getElementById('sheet-edit');
-  const val = el ? el.value : '';
-  sheetStep = null; sheetMode = null;
-  await editStepText(phaseId, taskId, val);
-  render();
-  showToast('✏️ なおしたよ', true);
-}
-async function deleteFromSheet(){
-  const { phaseId, taskId } = sheetStep;
-  sheetStep = null; sheetMode = null;
-  await diagramDeleteStep(phaseId, taskId);
-  showToast('🗑️ けしたよ', true);
-}
-
-/* ---- 上の バーと「⚙️ そのほか」メニュー ---- */
-let menuOpen = false;
-function toggleMenu(){ menuOpen = !menuOpen; render(); }
-function menuAction(fn){ menuOpen = false; fn(); }
-function topbarHTML(){
-  const tabbed = (view==='plan' || view==='list' || view==='present');
-  let html = `<header class="topbar"><div class="brand">${mascotSVG(30)}<span>My たんきゅう</span></div>`;
-  if(tabbed){
-    html += `<nav class="tabs" aria-label="画面の きりかえ">
-      <button class="tab ${view==='plan'?'on':''}" onclick="switchTab('plan')">🪜 けいかく</button>
-      <button class="tab ${view==='list'?'on':''}" onclick="switchTab('list')">📔 きろく</button>
-      <button class="tab ${view==='present'?'on':''}" onclick="switchTab('present')">📣 はっぴょう</button>
-    </nav>`;
-  }
-  html += `<button class="more-btn" aria-haspopup="true" aria-expanded="${menuOpen?'true':'false'}" onclick="toggleMenu()">⚙️ そのほか</button></header>`;
-  if(menuOpen){
-    const undoTop = undoStack[undoStack.length-1];
-    const contrastOn = document.documentElement.getAttribute('data-theme')==='contrast';
-    html += `<div class="menu-scrim" onclick="toggleMenu()"></div>
-    <div class="menu-panel" role="menu">
-      <button role="menuitem" onclick="menuAction(()=>{ view='plan'; editTheme(); })">🎯 ゴールを なおす</button>
-      <button role="menuitem" onclick="menuAction(startWizard)">🧭 けいかくを 作りなおす</button>
-      <button role="menuitem" ${undoTop?'':'disabled'} onclick="menuAction(undoLastChange)">↩️ さっきの そうさを もどす${undoTop?`<span class="sub">${esc(undoTop.label)}</span>`:''}</button>
-      <div class="sep"></div>
-      <button role="menuitem" onclick="menuAction(()=>{ toggleContrast(); render(); })">🔆 見やすい いろ<span class="sub">${contrastOn?'オン':'オフ'}</span></button>
-      <button role="menuitem" onclick="menuAction(()=>{ view='gallery'; render(); })">📄 レポートを 見る・いんさつ</button>
-      <div class="sep"></div>
-      <button role="menuitem" onclick="menuAction(resetDemo)">🔄 デモを リセットする</button>
-    </div>`;
-  }
-  return html;
-}
-
 /* ---- ★つぎに やること(主役) ---- */
 function nextCardHTML(){
   const n = findNextStep();
@@ -1231,7 +1202,6 @@ function nextCardHTML(){
       <button class="pl-btn ghost" onclick="toggleTask('${n.phaseId}','${n.task.id}')">✓ できた</button>
     </div></section>`;
 }
-
 /* ---- 🪜 ステップチャート ---- */
 function diagramPlanHTML(){
   const { topics, finalTask, others } = groupTasksByTopic();
@@ -1303,7 +1273,6 @@ function diagramPlanHTML(){
   }
   return html;
 }
-
 /* ---- けいかく画面 ぜんたい(たて:1れつ / 広い 画面:左に ゴールと つぎ、右に チャート) ---- */
 function planGoalHTML(){
   const all = PHASES_META.flatMap(p=>plan[p.id].tasks);
@@ -1332,7 +1301,7 @@ function renderPlanView(){
 }
 
 /* ------------------------------------------------------------
-   8. ゴールから けいかくを 作る ウィザード
+   11. ゴールから けいかくを 作る ウィザード
    ------------------------------------------------------------ */
 function startWizard(){ wizardStep=1; wizardItems=[]; wizardError=''; aiSuggestions=null; aiLoading=false; aiError=''; view='wizard'; render(); window.scrollTo({top:0,behavior:'smooth'}); }
 function wizardCancel(){ wizardStep=0; wizardItems=[]; wizardError=''; view='plan'; render(); }
@@ -1432,82 +1401,6 @@ async function wizardFinish(){
   render();
   window.scrollTo({top:0,behavior:'smooth'});
 }
-
-/* ------------------------------------------------------------
-   9. せいちょうカード・はっぴょう下書き
-   ------------------------------------------------------------ */
-function extractQuestion(wn){
-  if(!wn) return '(まだ きろくが ないよ)';
-  const idx = wn.indexOf('→');
-  return (idx>=0 ? wn.slice(0,idx) : wn).trim();
-}
-function growthCardHTML(){
-  if(entries.length===0){
-    return `<div class="growth-wrap"><div class="growth-label">🌱 たんきゅうの せいちょう</div><div class="growth-note">きろくが たまると、さいしょと いまの ぎもんを くらべられるようになるよ。</div></div>`;
-  }
-  const sorted = [...entries].sort((a,b)=>a.date.localeCompare(b.date));
-  const first = sorted[0], last = sorted[sorted.length-1];
-  let html = `<div class="growth-wrap"><div class="growth-label">🌱 たんきゅうの せいちょう</div><div class="growth-row">
-    <div class="growth-col"><div class="gc-tag">さいしょ(${formatRelative(first.date)})</div><div class="gc-txt">${esc(extractQuestion(first.wonderNext))}</div></div>
-    <div class="growth-arrow">→</div>
-    <div class="growth-col"><div class="gc-tag">いま(${formatRelative(last.date)})</div><div class="gc-txt">${esc(extractQuestion(last.wonderNext))}</div></div>
-  </div>`;
-  if(sorted.length<2){ html += `<div class="growth-note">きろくが もっと たまると、へんかが よく見えるようになるよ。</div>`; }
-  html += `</div>`;
-  return html;
-}
-function buildDraft(){
-  const sorted = [...entries].sort((a,b)=>a.date.localeCompare(b.date));
-  const firstQ = sorted.length ? extractQuestion(sorted[0].wonderNext) : '';
-  const lastQ = sorted.length ? extractQuestion(sorted[sorted.length-1].wonderNext) : '';
-  const learnedLines = sorted.filter(e=>e.learned).map(e=>'・'+e.learned).join('\n');
-  const intro = firstQ
-    ? `わたしは、「${theme}」について たんきゅうしました。きっかけは、「${firstQ}」と ぎもんに 思ったからです。`
-    : `わたしは、「${theme}」について たんきゅうしました。`;
-  const body = learnedLines || '(きろくの「わかったこと」が、ここに ならぶよ)';
-  const outro = lastQ
-    ? `たんきゅうを 通して、あたらしく「${lastQ}」という ぎもんが 生まれました。これからも しらべつづけて、まとめた ことを つたえていきたいです。`
-    : `これからも たんきゅうを つづけて、まとめた ことを つたえていきたいです。`;
-  return {intro, body, outro};
-}
-async function generateDraft(){
-  draft = buildDraft();
-  await saveData();
-  render();
-}
-async function regenerateDraft(){
-  if(confirm('作りなおすと、いまの 下書きは 上書きされるよ。よろしい?')){
-    draft = buildDraft();
-    savedFlash = false;
-    await saveData();
-    render();
-  }
-}
-async function saveDraftEdits(){
-  draft = {
-    intro: document.getElementById('d-intro').value,
-    body: document.getElementById('d-body').value,
-    outro: document.getElementById('d-outro').value,
-  };
-  savedFlash = true;
-  await saveData();
-  render();
-  setTimeout(()=>{ savedFlash=false; const el=document.querySelector('.save-flash'); if(el) el.classList.remove('show'); }, 2000);
-}
-function downloadDraft(){
-  if(!draft) return;
-  const text = `【はじめ】\n${draft.intro}\n\n【なか】\n${draft.body}\n\n【おわり】\n${draft.outro}`;
-  const blob = new Blob([text], {type:'text/plain'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = 'はっぴょうメモ.txt';
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
-
-/* ------------------------------------------------------------
-   10. render() 本体と、画面ごとの描画関数
-   ------------------------------------------------------------ */
 function renderWizardView(){
   let html = themeCardHTML();
   html += `<div class="section-title">🧭 ゴールから けいかくを 作る(ステップ ${wizardStep}/3)</div>`;
@@ -1580,6 +1473,140 @@ function renderWizardView(){
   return html;
 }
 
+/* ------------------------------------------------------------
+   12. render() 本体と、画面の 切りかえ
+   ------------------------------------------------------------ */
+function render(){
+  const app = document.getElementById('app');
+  nextStepId = null;
+
+  if(view==='identity'){ app.innerHTML = renderIdentityView(); return; }
+
+  let html = topbarHTML();
+
+  if(view==='plan' || view==='list' || view==='present'){
+    if(teacherComments.length){ html += commentBannerHTML(); }
+    if(view!=='plan') html += themeCardHTML(); // けいかく画面では ゴールが 画面の 見出しに なる
+  }
+
+  if(view==='plan') html += renderPlanView();
+  else if(view==='wizard') html += renderWizardView();
+  else if(view==='list') html += renderListView();
+  else if(view==='present') html += renderPresentView();
+  else if(view==='edit') html += renderEditView();
+  else if(view==='detail') html += renderDetailView();
+  else if(view==='gallery') html += renderGalleryView();
+
+  app.innerHTML = html;
+  if(view==='edit'){
+    ['f-searched','f-learned','f-wnext','web-text','web-source'].forEach(id=>{
+      const el = document.getElementById(id);
+      if(el) el.addEventListener('input', ()=>{ formError=''; });
+    });
+    if(attachMode==='drawing'){ initDrawingCanvas(); }
+  }
+  updateWideChartClass();
+}
+function switchTab(v){ view=v; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+function editTheme(){ editingTheme=true; render(); document.getElementById('theme-input')?.focus(); }
+async function saveTheme(){
+  const v = document.getElementById('theme-input').value.trim();
+  if(v) theme = v;
+  editingTheme = false;
+  await saveData();
+  render();
+}
+function openNew(){ editingId=null; tempAttachments=[]; attachMode='picker'; showMoreAttach=false; attachGraphRows=[]; drawStrokes=[]; editingAttachId=null; formError=''; entryAiSuggestions=null; entryAiLoading=false; entryAiError=''; view='edit'; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+function openEdit(id){
+  editingId=id;
+  const ex = entries.find(e=>e.id===id);
+  tempAttachments = ex && ex.attachments ? ex.attachments.map(a=>({...a})) : [];
+  attachMode='picker'; attachGraphRows=[]; drawStrokes=[]; editingAttachId=null;
+  formError=''; linked=null; entryAiSuggestions=null; entryAiLoading=false; entryAiError='';
+  view='edit'; render(); window.scrollTo({top:0,behavior:'smooth'});
+}
+function cancelEdit(){
+  // けいかくの タスクから 飛んできた ときは、けいかくに もどる
+  const cameFromPlan = !editingId && !!linked;
+  tempAttachments=[]; attachMode='picker'; attachGraphRows=[]; drawStrokes=[]; editingAttachId=null; formError=''; linked=null;
+  view = editingId ? 'detail' : (cameFromPlan ? 'plan' : 'list');
+  render();
+}
+function openDetail(id){ selectedId=id; view='detail'; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+function backToList(){ view='list'; render(); }
+function openGallery(fromView){
+  galleryReturnView = fromView;
+  galleryFilter = 'all';
+  view = 'gallery';
+  render();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function backFromGallery(){ view = galleryReturnView || 'list'; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+function setGalleryFilter(key){ galleryFilter = key; render(); }
+function jumpFromTask(phaseId, taskId){
+  const t = plan[phaseId].tasks.find(x=>x.id===taskId);
+  linked = { type:'task', phaseId, taskId, text:t.text };
+  openNew();
+  if(t.suggestTool==='venn'){ openVennBuilder(); }
+}
+
+/* ------------------------------------------------------------
+   13. 画面の 共通パーツ (テーマカード・入力欄など)
+   ------------------------------------------------------------ */
+function themeCardHTML(compact){
+  if(editingTheme){
+    return `<div class="theme-card" style="flex-direction:column;align-items:stretch;">
+      <div class="tlabel">✏️ いまの たんきゅうテーマ</div>
+      <div class="theme-edit-row">
+        <input class="theme-input" id="theme-input" value="${escapeAttr(theme)}">
+        <button class="mini-btn" onclick="saveTheme()">ほぞん</button>
+      </div>
+    </div>`;
+  }
+  return `<div class="theme-card">
+    <div class="ticon">🎯</div>
+    <div class="tbody"><div class="tlabel">いまの たんきゅうテーマ</div><div class="ttext">${theme}</div></div>
+    <button class="edit-btn" onclick="editTheme()">✏️</button>
+  </div>`;
+}
+function fieldCard(icon,label,id,value,tall){
+  const style = tall ? ' style="min-height:120px"' : '';
+  return `<div class="field-card">
+    <div class="field-label"><span class="fi">${icon}</span>${label}</div>
+    <textarea id="${id}"${style} placeholder="みじかい ことばで だいじょうぶ">${esc(value)}</textarea>
+    ${id==='f-searched' ? '<div class="hint">🎤 キーボードの マイクボタンでも 話して 書けるよ</div>' : ''}
+  </div>`;
+}
+function detailBlock(icon,label,value){
+  return `<div class="detail-block"><div class="fi-label"><span>${icon}</span>${label}</div><div class="txt">${value? esc(value) : '(きろくなし)'}</div></div>`;
+}
+
+/* ------------------------------------------------------------
+   14. きろく一覧・くわしく 見る・レポート (れんぞく日数・週間カレンダー)
+   ------------------------------------------------------------ */
+function computeStreak(){
+  const set = new Set(entries.map(e=>e.date));
+  const latestHasToday = set.has(todayISO());
+  const latestHasYesterday = set.has(isoOf(daysAgo(1)));
+  if(!latestHasToday && !latestHasYesterday) return 0;
+  let streak = 0;
+  let offset = latestHasToday ? 0 : 1;
+  while(set.has(isoOf(daysAgo(offset)))){ streak++; offset++; }
+  return streak;
+}
+function calendarHTML(){
+  const set = new Set(entries.map(e=>e.date));
+  let days = [];
+  for(let i=6;i>=0;i--){ days.push(daysAgo(i)); }
+  const cells = days.map(d=>{
+    const iso = isoOf(d);
+    const filled = set.has(iso);
+    const isToday = iso===todayISO();
+    let cls = 'cal-dot'+(filled?' filled':'')+(isToday?' today':'');
+    return `<div class="cal-day"><div class="cal-wd">${WD[d.getDay()]}</div><div class="${cls}">${filled?'✓':d.getDate()}</div></div>`;
+  }).join('');
+  return `<div class="cal-wrap"><div class="cal-label">🗓️ この一週間の きろく</div><div class="cal-row">${cells}</div></div>`;
+}
 function renderListView(){
   let html = `<button class="cta secondary" onclick="openGallery('list')">📄 レポートを まとめて 見る</button>`;
 
@@ -1624,7 +1651,149 @@ function renderListView(){
   html += `<div class="footer-links"><button onclick="resetDemo()">🔄 デモを リセットする</button></div>`;
   return html;
 }
+function renderDetailView(){
+  const e = entries.find(x=>x.id===selectedId);
+  let html = `<button class="back-btn" onclick="backToList()">← いちらんに もどる</button>`;
+  html += `<div class="detail-date">${formatRelative(e.date)}の たんけん</div>`;
+  html += `<button class="cta secondary" style="margin-bottom:16px;" onclick="openGallery('detail')">📄 レポートを まとめて 見る</button>`;
+  (e.attachments||[]).forEach(a=>{
+    if(a.type==='graph'){
+      html += `<div class="detail-block"><div class="fi-label"><span>📊</span>グラフ</div>${a.title?`<div class="chart-title">${esc(a.title)}</div>`:''}${buildChartSVG(a.chartType||'bar', a.graphData, a.unit)}</div>`;
+    } else if(a.type==='venn'){
+      html += `<div class="detail-block"><div class="fi-label"><span>🔵</span>ベン図(${esc(a.labelA)} × ${esc(a.labelB)})</div>${buildVennSVG(a.labelA, a.labelB, a.onlyA, a.onlyB, a.both)}</div>`;
+    } else if(a.type==='web'){
+      html += `<div class="detail-block">
+        <div class="fi-label"><span>🌐</span>Webからの いんよう</div>
+        ${a.text ? `<div class="quote-block">${esc(a.text)}</div>` : ''}
+        ${a.dataUrl ? `<img src="${a.dataUrl}" style="width:100%;border-radius:var(--radius-md);margin-bottom:8px;">` : ''}
+        <div class="cite-line" style="margin-bottom:0;">🔗 しゅってん: ${a.source && a.source.trim() ? esc(a.source) : '(しゅってん まだ 書いてないよ)'}</div>
+      </div>`;
+    } else {
+      html += `<div class="detail-photo"><img src="${a.dataUrl}"></div>`;
+    }
+  });
+  html += detailBlock('🔎','しらべたこと', e.searched);
+  html += detailBlock('💡','わかったこと', e.learned);
+  html += detailBlock('❓➡️','ふしぎに思ったこと・つぎに やること', e.wonderNext);
+  html += `<div class="btn-row">
+    <button class="cta secondary" onclick="openEdit('${e.id}')">✏️ へんしゅう</button>
+    <button class="cta ghost" onclick="deleteEntry('${e.id}')">🗑️ けす</button>
+  </div>`;
+  return html;
+}
+function renderGalleryView(){
+  let html = `<button class="back-btn" onclick="backFromGallery()">← もどる</button>`;
+  html += `<div class="section-title">📄 レポート(ぜんぶの きろくを まとめて)</div>`;
+  html += `<button class="cta ghost" style="margin-bottom:14px;" onclick="window.print()">🖨️ いんさつする</button>`;
+  const filters = [['all','すべて'],['drawing','✏️ 図あり'],['graph','📊 グラフあり'],['venn','🔵 ベン図あり'],['web','🌐 いんよう あり'],['photo','📷 しゃしん あり']];
+  html += `<div class="tabbar" style="flex-wrap:wrap;margin-bottom:14px;">`;
+  html += filters.map(([key,label])=>`<button class="tabbtn ${galleryFilter===key?'active':''}" onclick="setGalleryFilter('${key}')">${label}</button>`).join('');
+  html += `</div>`;
 
+  const sorted = [...entries].sort((a,b)=>a.date.localeCompare(b.date)); // 古い じゅんに ならべると、レポートらしく 読める
+  const filtered = sorted.filter(e => galleryFilter==='all' || (e.attachments||[]).some(a=>a.type===galleryFilter));
+
+  if(filtered.length===0){
+    html += `<div class="empty-state"><div class="emoji">📄</div><div class="txt">まだ きろくが ないよ。</div></div>`;
+  } else {
+    html += filtered.map((e,idx)=>{
+      let block = `<div class="phase-card report-entry" style="margin-bottom:20px;">
+        <div class="phase-head" style="margin-bottom:12px;">
+          <div class="phase-title">📅 ${idx+1}かいめ・${formatRelative(e.date)}</div>
+          <button style="background:var(--paper-deep);border:none;border-radius:var(--radius-sm);padding:5px 10px;font-size:var(--text-xs);font-weight:800;cursor:pointer;color:var(--ink);" onclick="openEdit('${e.id}')">✏️ へんしゅう</button>
+        </div>`;
+      if(e.searched) block += detailBlock('🔎','しらべたこと', e.searched);
+      if(e.learned) block += detailBlock('💡','わかったこと', e.learned);
+      if(e.wonderNext) block += detailBlock('❓➡️','ふしぎ・つぎに やること', e.wonderNext);
+      (e.attachments||[]).forEach(a=>{
+        if(a.type==='graph'){
+          block += `<div class="detail-block">${a.title?`<div class="chart-title">${esc(a.title)}</div>`:''}${buildChartSVG(a.chartType||'bar', a.graphData, a.unit)}</div>`;
+        } else if(a.type==='venn'){
+          block += `<div class="detail-block"><div class="chart-title">${esc(a.labelA)} × ${esc(a.labelB)}</div>${buildVennSVG(a.labelA, a.labelB, a.onlyA, a.onlyB, a.both)}</div>`;
+        } else if(a.type==='web'){
+          block += `<div class="detail-block">${a.text?`<div class="quote-block">${esc(a.text)}</div>`:''}${a.dataUrl?`<img src="${a.dataUrl}" style="width:100%;border-radius:var(--radius-md);margin-bottom:6px;display:block;">`:''}<div class="cite-line" style="margin-bottom:0;">🔗 ${a.source?esc(a.source):'(しゅってん まだ 書いてないよ)'}</div></div>`;
+        } else {
+          block += `<div class="detail-block"><img src="${a.dataUrl}" style="width:100%;border-radius:var(--radius-md);display:block;"></div>`;
+        }
+      });
+      block += `</div>`;
+      return block;
+    }).join('');
+  }
+  return html;
+}
+
+/* ------------------------------------------------------------
+   15. せいちょうカード・はっぴょう
+   ------------------------------------------------------------ */
+function extractQuestion(wn){
+  if(!wn) return '(まだ きろくが ないよ)';
+  const idx = wn.indexOf('→');
+  return (idx>=0 ? wn.slice(0,idx) : wn).trim();
+}
+function growthCardHTML(){
+  if(entries.length===0){
+    return `<div class="growth-wrap"><div class="growth-label">🌱 たんきゅうの せいちょう</div><div class="growth-note">きろくが たまると、さいしょと いまの ぎもんを くらべられるようになるよ。</div></div>`;
+  }
+  const sorted = [...entries].sort((a,b)=>a.date.localeCompare(b.date));
+  const first = sorted[0], last = sorted[sorted.length-1];
+  let html = `<div class="growth-wrap"><div class="growth-label">🌱 たんきゅうの せいちょう</div><div class="growth-row">
+    <div class="growth-col"><div class="gc-tag">さいしょ(${formatRelative(first.date)})</div><div class="gc-txt">${esc(extractQuestion(first.wonderNext))}</div></div>
+    <div class="growth-arrow">→</div>
+    <div class="growth-col"><div class="gc-tag">いま(${formatRelative(last.date)})</div><div class="gc-txt">${esc(extractQuestion(last.wonderNext))}</div></div>
+  </div>`;
+  if(sorted.length<2){ html += `<div class="growth-note">きろくが もっと たまると、へんかが よく見えるようになるよ。</div>`; }
+  html += `</div>`;
+  return html;
+}
+function buildDraft(){
+  const sorted = [...entries].sort((a,b)=>a.date.localeCompare(b.date));
+  const firstQ = sorted.length ? extractQuestion(sorted[0].wonderNext) : '';
+  const lastQ = sorted.length ? extractQuestion(sorted[sorted.length-1].wonderNext) : '';
+  const learnedLines = sorted.filter(e=>e.learned).map(e=>'・'+e.learned).join('\n');
+  const intro = firstQ
+    ? `わたしは、「${theme}」について たんきゅうしました。きっかけは、「${firstQ}」と ぎもんに 思ったからです。`
+    : `わたしは、「${theme}」について たんきゅうしました。`;
+  const body = learnedLines || '(きろくの「わかったこと」が、ここに ならぶよ)';
+  const outro = lastQ
+    ? `たんきゅうを 通して、あたらしく「${lastQ}」という ぎもんが 生まれました。これからも しらべつづけて、まとめた ことを つたえていきたいです。`
+    : `これからも たんきゅうを つづけて、まとめた ことを つたえていきたいです。`;
+  return {intro, body, outro};
+}
+async function generateDraft(){
+  draft = buildDraft();
+  await saveData();
+  render();
+}
+async function regenerateDraft(){
+  if(confirm('作りなおすと、いまの 下書きは 上書きされるよ。よろしい?')){
+    draft = buildDraft();
+    savedFlash = false;
+    await saveData();
+    render();
+  }
+}
+async function saveDraftEdits(){
+  draft = {
+    intro: document.getElementById('d-intro').value,
+    body: document.getElementById('d-body').value,
+    outro: document.getElementById('d-outro').value,
+  };
+  savedFlash = true;
+  await saveData();
+  render();
+  setTimeout(()=>{ savedFlash=false; const el=document.querySelector('.save-flash'); if(el) el.classList.remove('show'); }, 2000);
+}
+function downloadDraft(){
+  if(!draft) return;
+  const text = `【はじめ】\n${draft.intro}\n\n【なか】\n${draft.body}\n\n【おわり】\n${draft.outro}`;
+  const blob = new Blob([text], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'はっぴょうメモ.txt';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
 function renderPresentView(){
   let html = `<div class="stats-row">
     <div class="stat-card"><div class="num">📔 ${entries.length}</div><div class="lbl">きろくの かず</div></div>
@@ -1654,128 +1823,47 @@ function renderPresentView(){
   return html;
 }
 
-// 記録編集フォームの「添付」パート: 選んでいる attachMode ごとの描画
-function renderEditAttachDrawing(){
-  let html = `<div class="field-card">
-    <div class="field-label"><span class="fi">✏️</span>${editingAttachId?'図を つづける':'図をかく'}</div>
-    <div class="draw-tools">
-      <button type="button" class="draw-color ${drawMode==='pen'&&drawColor==='#2B2118'?'active':''}" style="background:#2B2118" onclick="setDrawColor('#2B2118')"></button>
-      <button type="button" class="draw-color ${drawMode==='pen'&&drawColor==='#E2542D'?'active':''}" style="background:#E2542D" onclick="setDrawColor('#E2542D')"></button>
-      <button type="button" class="draw-color ${drawMode==='pen'&&drawColor==='#3E8FB0'?'active':''}" style="background:#3E8FB0" onclick="setDrawColor('#3E8FB0')"></button>
-      <button type="button" class="draw-color ${drawMode==='pen'&&drawColor==='#1F5D50'?'active':''}" style="background:#1F5D50" onclick="setDrawColor('#1F5D50')"></button>
-      <button type="button" class="draw-size ${drawSize===3?'active':''}" onclick="setDrawSize(3)">ほそい</button>
-      <button type="button" class="draw-size ${drawSize===8?'active':''}" onclick="setDrawSize(8)">ふとい</button>
-    </div>
-    <div class="draw-tools">
-      <button type="button" class="draw-mode-btn ${drawMode==='eraser'?'active':''}" onclick="setDrawMode('eraser')">🧹 なぞって けす</button>
-      <button type="button" class="draw-mode-btn ${drawMode==='object-eraser'?'active':''}" onclick="setDrawMode('object-eraser')">👆 せんを えらんで けす</button>
-      <button type="button" class="draw-clear" onclick="clearAllStrokes()">🗑️ ぜんぶ けす</button>
-    </div>
-    <canvas id="draw-canvas" width="400" height="280" style="width:100%;touch-action:none;background:#fff;border:2px solid var(--line);border-radius:var(--radius-md);display:block;"></canvas>
-  </div>`;
-  html += `<div class="btn-row"><button class="cta secondary" onclick="cancelDrawing()">やめる</button><button class="cta" onclick="finishDrawing()">✅ できた!</button></div>`;
-  return html;
-}
-
-function renderEditAttachDrawingChoice(){
-  const existingDrawings = tempAttachments.filter(a=>a.type==='drawing');
-  let html = `<div class="field-card">
-    <div class="field-label"><span class="fi">✏️</span>図をかく</div>
-    <div class="empty-state" style="padding:14px 16px;text-align:left;margin-bottom:12px;"><div class="txt">前に かいた 図が あるよ。つづきを かく? それとも 新しく もう いちまい かく?</div></div>`;
-  html += existingDrawings.map(a=>`
-    <div class="attach-card">
-      <div class="attach-thumb"><img src="${a.dataUrl}"></div>
-      <div class="attach-body"><div class="attach-type">✏️ 図</div></div>
-      <button class="mini-btn" onclick="continueDrawing('${a.id}')">つづきを かく</button>
-    </div>`).join('');
-  html += `<button type="button" class="cta secondary" style="margin-top:6px" onclick="chooseNewDrawing()">🆕 新しく もう いちまい かく</button>`;
-  html += `</div>`;
-  html += `<div class="btn-row"><button class="cta secondary" onclick="cancelDrawingChoice()">やめる</button></div>`;
-  return html;
-}
-
-function renderEditAttachGraph(){
-  const rec = computeRecommendedChartType(attachGraphRows);
-  if(!attachGraphUserPicked){ attachGraphChartType = rec; }
-  let html = `<div class="field-card">
-    <div class="field-label"><span class="fi">📊</span>${editingGraphAttachId?'グラフを へんしゅう':'グラフを作る'}</div>
-    <div class="hint" style="margin-bottom:8px;">① まず、グラフの しゅるいを えらぼう</div>
-    <div class="draw-tools" style="margin-bottom:4px;">`;
-  html += ['bar','pie','line'].map(t=>{
-    const labelMap = {bar:'📊 ぼうグラフ', pie:'🥧 円グラフ', line:'📈 おれ線グラフ'};
-    const isRec = t===rec;
-    const isActive = t===attachGraphChartType;
-    return `<button type="button" class="draw-mode-btn ${isActive?'active':''}" onclick="setGraphChartType('${t}')">${labelMap[t]}${isRec?' ✨':''}</button>`;
-  }).join('');
-  html += `</div>
-    <div class="hint" style="margin-bottom:14px;">✨ = データの形からの おすすめ</div>
-    <div class="hint" style="margin-bottom:8px;">② 「こたえ」を 入れて、＋ボタンで 1つずつ 数えよう</div>`;
-  html += attachGraphRows.map((r,idx)=>`
-    <div class="graph-row">
-      <input type="text" placeholder="こたえ(れい:りんご)" value="${escapeAttr(r.label)}" oninput="updateGraphRow(${idx},'label',this.value)">
-      <div class="stepper">
-        <button type="button" onclick="stepGraphValue(${idx},-1)">－</button>
-        <span class="stepper-val">${parseFloat(r.value)||0}</span>
-        <button type="button" onclick="stepGraphValue(${idx},1)">＋</button>
-      </div>
-      <button type="button" onclick="removeGraphRow(${idx})">✕</button>
-    </div>`).join('');
-  html += `<button type="button" class="mini-btn" style="margin-top:4px" onclick="addGraphRow()">＋ こたえを ふやす</button>`;
-  html += `<div class="hint" style="margin:14px 0 8px;">③ できあがりの グラフ</div>`;
-  if(attachGraphTitle.trim()){ html += `<div class="chart-title">${esc(attachGraphTitle.trim())}</div>`; }
-  html += `<div id="graph-preview">${buildChartSVG(attachGraphChartType, attachGraphRows, attachGraphUnit)}</div>`;
-  html += `<div class="hint" style="margin-top:14px;">グラフに 名前や たんいを つけたいときは(にんい)</div>
-    <input type="text" id="graph-title" value="${escapeAttr(attachGraphTitle)}" oninput="updateGraphTitle(this.value)" placeholder="グラフの だいめい れい: すきな くだもの しらべ" style="width:100%;border:2px solid var(--line);border-radius:var(--radius-md);padding:8px 11px;font-family:inherit;font-size:var(--text-sm);font-weight:600;margin-bottom:8px;">
-    <input type="text" id="graph-unit" value="${escapeAttr(attachGraphUnit)}" oninput="updateGraphUnit(this.value)" placeholder="たんい れい: 人、回、こ、cm" style="width:100%;border:2px solid var(--line);border-radius:var(--radius-md);padding:8px 11px;font-family:inherit;font-size:var(--text-sm);font-weight:600;">
-  </div>`;
+/* ------------------------------------------------------------
+   16. きろくの 編集画面 (入力の 保持・ヒント・保存・削除)
+   ------------------------------------------------------------ */
+function renderEditView(){
+  const isNew = editingId===null;
+  const src = isNew ? {searched:'',learned:'',wonderNext:''} : entries.find(e=>e.id===editingId);
+  let html = `<button class="back-btn" onclick="cancelEdit()">← もどる</button>`;
+  html += themeCardHTML(true);
+  html += `<div class="section-title">${isNew?'きょうの たんけんを きろく':'きろくを へんしゅう'}</div>`;
+  if(linked){ html += `<div class="linked-banner">🔗 けいかくから: ${esc(linked.text)}</div>`; }
   if(formError){ html += `<div class="form-error show">${formError}</div>`; }
-  html += `<div class="btn-row"><button class="cta secondary" onclick="cancelGraph()">やめる</button><button class="cta" onclick="finishGraph()">✅ できた!</button></div>`;
-  return html;
-}
 
-function renderEditAttachVenn(){
-  let html = `<div class="field-card">
-    <div class="field-label"><span class="fi">🔵</span>${editingVennAttachId?'ベン図を へんしゅう':'ベン図で くらべる'}</div>
-    <div class="hint" style="margin-bottom:8px;">① くらべる 2つの ものの 名前を 入れよう</div>
-    <div class="graph-row">
-      <input type="text" placeholder="Aの 名前(れい: りんご)" value="${escapeAttr(attachVennLabelA)}" oninput="updateVennLabelA(this.value)">
-      <input type="text" placeholder="Bの 名前(れい: みかん)" value="${escapeAttr(attachVennLabelB)}" oninput="updateVennLabelB(this.value)">
-    </div>
-    <div class="hint" style="margin:14px 0 8px;">② あてはまる ことを、1行に 1こずつ 書こう</div>
-    <div class="field-label" style="font-size:var(--text-xs);margin-bottom:4px;">${esc(attachVennLabelA||'A')}だけ</div>
-    <textarea id="venn-only-a" oninput="updateVennOnlyA(this.value)" style="min-height:56px;">${esc(attachVennOnlyAText)}</textarea>
-    <div class="field-label" style="font-size:var(--text-xs);margin:10px 0 4px;">${esc(attachVennLabelB||'B')}だけ</div>
-    <textarea id="venn-only-b" oninput="updateVennOnlyB(this.value)" style="min-height:56px;">${esc(attachVennOnlyBText)}</textarea>
-    <div class="field-label" style="font-size:var(--text-xs);margin:10px 0 4px;">りょうほう</div>
-    <textarea id="venn-both" oninput="updateVennBoth(this.value)" style="min-height:56px;">${esc(attachVennBothText)}</textarea>
-    <div class="hint" style="margin:14px 0 8px;">③ できあがりの ベン図</div>
-    <div id="venn-preview">${buildVennSVG(attachVennLabelA, attachVennLabelB, splitVennText(attachVennOnlyAText), splitVennText(attachVennOnlyBText), splitVennText(attachVennBothText))}</div>
-  </div>`;
-  if(formError){ html += `<div class="form-error show">${formError}</div>`; }
-  html += `<div class="btn-row"><button class="cta secondary" onclick="cancelVenn()">やめる</button><button class="cta" onclick="finishVenn()">✅ できた!</button></div>`;
-  return html;
-}
+  if(attachMode==='drawing') html += renderEditAttachDrawing();
+  else if(attachMode==='drawing-choice') html += renderEditAttachDrawingChoice();
+  else if(attachMode==='graph') html += renderEditAttachGraph();
+  else if(attachMode==='venn') html += renderEditAttachVenn();
+  else if(attachMode==='web') html += renderEditAttachWeb();
+  else html += renderEditAttachPicker();
 
-function renderEditAttachWeb(){
-  let html = `<div class="field-card">
-    <div class="field-label"><span class="fi">🌐</span>Webから いんよう</div>
-    <textarea id="web-text" placeholder="しらべた ページから、だいじな ところを みじかく 書きうつそう" style="min-height:90px;">${esc(attachWebText)}</textarea>
-    <div class="hint">☝️ みじかく、だいじな ところだけ いんようしよう(まるごと コピーは しない)</div>
-  </div>`;
-  if(attachWebImage){
-    html += `<div class="photo-preview"><img src="${attachWebImage}"><button class="photo-remove" onclick="removeWebImage()">✕</button></div>`;
-  } else {
-    html += `<label class="photo-btn" style="width:100%;flex:none;margin-bottom:12px;"><input type="file" accept="image/*" style="display:none" onchange="handleWebImage(event)"><span class="pi">🖼️</span>がぞうも つける(にんい)</label>`;
+  html += fieldCard('🔎','しらべたこと','f-searched', src.searched);
+  html += fieldCard('💡','わかったこと','f-learned', src.learned);
+
+  if(attachMode==='picker'){
+    html += `<div class="section-title">✨ ヒントを もらう</div>`;
+    html += `<button class="cta secondary" onclick="fetchEntryHints()" ${entryAiLoading?'disabled':''}>${entryAiLoading?'⏳ かんがえちゅう...':'✨「ふしぎ・つぎに やること」の ヒントを もらう'}</button>`;
+    if(entryAiError){ html += `<div class="form-error show" style="margin-top:10px;">${entryAiError}</div>`; }
+    if(entryAiSuggestions){
+      html += `<div class="wiz-branches" style="margin-top:12px;margin-bottom:4px;">`;
+      html += entryAiSuggestions.map(s=>`<button class="wiz-suggest-chip" onclick="addHintToField('${escapeAttr(s)}')">＋ ${esc(s)}</button>`).join('');
+      html += `</div>`;
+    }
   }
-  html += `<div class="field-card" style="padding:12px 14px;">
-    <div class="field-label" style="margin-bottom:6px;"><span class="fi">🔗</span>しゅってん(URLや サイトめい)<span style="color:var(--coral-deep)">※ひつよう</span></div>
-    <input type="text" class="source-input ${!attachWebSource.trim()&&webCiteTouched?'missing':''}" id="web-source" value="${escapeAttr(attachWebSource)}" oninput="updateWebSource(this.value)" placeholder="れい: ◯◯市の こうしきサイト、△△しんぶん など">
+
+  html += fieldCard('❓➡️','ふしぎに思ったこと・つぎに やること','f-wnext', src.wonderNext);
+
+  html += `<div class="btn-row">
+    <button class="cta secondary" onclick="cancelEdit()">やめる</button>
+    <button class="cta" onclick="saveEntry('${isNew?'':editingId}')">きろくする</button>
   </div>`;
-  if(formError){ html += `<div class="form-error show">${formError}</div>`; }
-  html += `<div class="btn-row"><button class="cta secondary" onclick="cancelWebCite()">やめる</button><button class="cta" onclick="finishWebCite()">✅ できた!</button></div>`;
   return html;
 }
-
 function renderEditAttachPicker(){
   let html = '';
   if(tempAttachments.length){
@@ -1843,189 +1931,22 @@ function renderEditAttachPicker(){
   }
   return html;
 }
-
-function renderEditView(){
-  const isNew = editingId===null;
-  const src = isNew ? {searched:'',learned:'',wonderNext:''} : entries.find(e=>e.id===editingId);
-  let html = `<button class="back-btn" onclick="cancelEdit()">← もどる</button>`;
-  html += themeCardHTML(true);
-  html += `<div class="section-title">${isNew?'きょうの たんけんを きろく':'きろくを へんしゅう'}</div>`;
-  if(linked){ html += `<div class="linked-banner">🔗 けいかくから: ${esc(linked.text)}</div>`; }
-  if(formError){ html += `<div class="form-error show">${formError}</div>`; }
-
-  if(attachMode==='drawing') html += renderEditAttachDrawing();
-  else if(attachMode==='drawing-choice') html += renderEditAttachDrawingChoice();
-  else if(attachMode==='graph') html += renderEditAttachGraph();
-  else if(attachMode==='venn') html += renderEditAttachVenn();
-  else if(attachMode==='web') html += renderEditAttachWeb();
-  else html += renderEditAttachPicker();
-
-  html += fieldCard('🔎','しらべたこと','f-searched', src.searched);
-  html += fieldCard('💡','わかったこと','f-learned', src.learned);
-
-  if(attachMode==='picker'){
-    html += `<div class="section-title">✨ ヒントを もらう</div>`;
-    html += `<button class="cta secondary" onclick="fetchEntryHints()" ${entryAiLoading?'disabled':''}>${entryAiLoading?'⏳ かんがえちゅう...':'✨「ふしぎ・つぎに やること」の ヒントを もらう'}</button>`;
-    if(entryAiError){ html += `<div class="form-error show" style="margin-top:10px;">${entryAiError}</div>`; }
-    if(entryAiSuggestions){
-      html += `<div class="wiz-branches" style="margin-top:12px;margin-bottom:4px;">`;
-      html += entryAiSuggestions.map(s=>`<button class="wiz-suggest-chip" onclick="addHintToField('${escapeAttr(s)}')">＋ ${esc(s)}</button>`).join('');
-      html += `</div>`;
-    }
-  }
-
-  html += fieldCard('❓➡️','ふしぎに思ったこと・つぎに やること','f-wnext', src.wonderNext);
-
-  html += `<div class="btn-row">
-    <button class="cta secondary" onclick="cancelEdit()">やめる</button>
-    <button class="cta" onclick="saveEntry('${isNew?'':editingId}')">きろくする</button>
-  </div>`;
-  return html;
+function captureFormText(){
+  return {
+    s: document.getElementById('f-searched')?.value || '',
+    l: document.getElementById('f-learned')?.value || '',
+    w: document.getElementById('f-wnext')?.value || '',
+  };
 }
-
-function renderDetailView(){
-  const e = entries.find(x=>x.id===selectedId);
-  let html = `<button class="back-btn" onclick="backToList()">← いちらんに もどる</button>`;
-  html += `<div class="detail-date">${formatRelative(e.date)}の たんけん</div>`;
-  html += `<button class="cta secondary" style="margin-bottom:16px;" onclick="openGallery('detail')">📄 レポートを まとめて 見る</button>`;
-  (e.attachments||[]).forEach(a=>{
-    if(a.type==='graph'){
-      html += `<div class="detail-block"><div class="fi-label"><span>📊</span>グラフ</div>${a.title?`<div class="chart-title">${esc(a.title)}</div>`:''}${buildChartSVG(a.chartType||'bar', a.graphData, a.unit)}</div>`;
-    } else if(a.type==='venn'){
-      html += `<div class="detail-block"><div class="fi-label"><span>🔵</span>ベン図(${esc(a.labelA)} × ${esc(a.labelB)})</div>${buildVennSVG(a.labelA, a.labelB, a.onlyA, a.onlyB, a.both)}</div>`;
-    } else if(a.type==='web'){
-      html += `<div class="detail-block">
-        <div class="fi-label"><span>🌐</span>Webからの いんよう</div>
-        ${a.text ? `<div class="quote-block">${esc(a.text)}</div>` : ''}
-        ${a.dataUrl ? `<img src="${a.dataUrl}" style="width:100%;border-radius:var(--radius-md);margin-bottom:8px;">` : ''}
-        <div class="cite-line" style="margin-bottom:0;">🔗 しゅってん: ${a.source && a.source.trim() ? esc(a.source) : '(しゅってん まだ 書いてないよ)'}</div>
-      </div>`;
-    } else {
-      html += `<div class="detail-photo"><img src="${a.dataUrl}"></div>`;
-    }
-  });
-  html += detailBlock('🔎','しらべたこと', e.searched);
-  html += detailBlock('💡','わかったこと', e.learned);
-  html += detailBlock('❓➡️','ふしぎに思ったこと・つぎに やること', e.wonderNext);
-  html += `<div class="btn-row">
-    <button class="cta secondary" onclick="openEdit('${e.id}')">✏️ へんしゅう</button>
-    <button class="cta ghost" onclick="deleteEntry('${e.id}')">🗑️ けす</button>
-  </div>`;
-  return html;
-}
-
-function renderGalleryView(){
-  let html = `<button class="back-btn" onclick="backFromGallery()">← もどる</button>`;
-  html += `<div class="section-title">📄 レポート(ぜんぶの きろくを まとめて)</div>`;
-  html += `<button class="cta ghost" style="margin-bottom:14px;" onclick="window.print()">🖨️ いんさつする</button>`;
-  const filters = [['all','すべて'],['drawing','✏️ 図あり'],['graph','📊 グラフあり'],['venn','🔵 ベン図あり'],['web','🌐 いんよう あり'],['photo','📷 しゃしん あり']];
-  html += `<div class="tabbar" style="flex-wrap:wrap;margin-bottom:14px;">`;
-  html += filters.map(([key,label])=>`<button class="tabbtn ${galleryFilter===key?'active':''}" onclick="setGalleryFilter('${key}')">${label}</button>`).join('');
-  html += `</div>`;
-
-  const sorted = [...entries].sort((a,b)=>a.date.localeCompare(b.date)); // 古い じゅんに ならべると、レポートらしく 読める
-  const filtered = sorted.filter(e => galleryFilter==='all' || (e.attachments||[]).some(a=>a.type===galleryFilter));
-
-  if(filtered.length===0){
-    html += `<div class="empty-state"><div class="emoji">📄</div><div class="txt">まだ きろくが ないよ。</div></div>`;
-  } else {
-    html += filtered.map((e,idx)=>{
-      let block = `<div class="phase-card report-entry" style="margin-bottom:20px;">
-        <div class="phase-head" style="margin-bottom:12px;">
-          <div class="phase-title">📅 ${idx+1}かいめ・${formatRelative(e.date)}</div>
-          <button style="background:var(--paper-deep);border:none;border-radius:var(--radius-sm);padding:5px 10px;font-size:var(--text-xs);font-weight:800;cursor:pointer;color:var(--ink);" onclick="openEdit('${e.id}')">✏️ へんしゅう</button>
-        </div>`;
-      if(e.searched) block += detailBlock('🔎','しらべたこと', e.searched);
-      if(e.learned) block += detailBlock('💡','わかったこと', e.learned);
-      if(e.wonderNext) block += detailBlock('❓➡️','ふしぎ・つぎに やること', e.wonderNext);
-      (e.attachments||[]).forEach(a=>{
-        if(a.type==='graph'){
-          block += `<div class="detail-block">${a.title?`<div class="chart-title">${esc(a.title)}</div>`:''}${buildChartSVG(a.chartType||'bar', a.graphData, a.unit)}</div>`;
-        } else if(a.type==='venn'){
-          block += `<div class="detail-block"><div class="chart-title">${esc(a.labelA)} × ${esc(a.labelB)}</div>${buildVennSVG(a.labelA, a.labelB, a.onlyA, a.onlyB, a.both)}</div>`;
-        } else if(a.type==='web'){
-          block += `<div class="detail-block">${a.text?`<div class="quote-block">${esc(a.text)}</div>`:''}${a.dataUrl?`<img src="${a.dataUrl}" style="width:100%;border-radius:var(--radius-md);margin-bottom:6px;display:block;">`:''}<div class="cite-line" style="margin-bottom:0;">🔗 ${a.source?esc(a.source):'(しゅってん まだ 書いてないよ)'}</div></div>`;
-        } else {
-          block += `<div class="detail-block"><img src="${a.dataUrl}" style="width:100%;border-radius:var(--radius-md);display:block;"></div>`;
-        }
-      });
-      block += `</div>`;
-      return block;
-    }).join('');
-  }
-  return html;
-}
-
-function render(){
-  const app = document.getElementById('app');
-  nextStepId = null;
-
-  if(view==='identity'){ app.innerHTML = renderIdentityView(); return; }
-
-  let html = topbarHTML();
-
-  if(view==='plan' || view==='list' || view==='present'){
-    if(teacherComments.length){ html += commentBannerHTML(); }
-    if(view!=='plan') html += themeCardHTML(); // けいかく画面では ゴールが 画面の 見出しに なる
-  }
-
-  if(view==='plan') html += renderPlanView();
-  else if(view==='wizard') html += renderWizardView();
-  else if(view==='list') html += renderListView();
-  else if(view==='present') html += renderPresentView();
-  else if(view==='edit') html += renderEditView();
-  else if(view==='detail') html += renderDetailView();
-  else if(view==='gallery') html += renderGalleryView();
-
-  app.innerHTML = html;
-  if(view==='edit'){
-    ['f-searched','f-learned','f-wnext','web-text','web-source'].forEach(id=>{
-      const el = document.getElementById(id);
-      if(el) el.addEventListener('input', ()=>{ formError=''; });
-    });
-    if(attachMode==='drawing'){ initDrawingCanvas(); }
-  }
-  updateWideChartClass();
-}
-
-/* ------------------------------------------------------------
-   11. きろく編集フォームの 共通パーツ (テーマカード・入力欄など)
-   ------------------------------------------------------------ */
-function themeCardHTML(compact){
-  if(editingTheme){
-    return `<div class="theme-card" style="flex-direction:column;align-items:stretch;">
-      <div class="tlabel">✏️ いまの たんきゅうテーマ</div>
-      <div class="theme-edit-row">
-        <input class="theme-input" id="theme-input" value="${escapeAttr(theme)}">
-        <button class="mini-btn" onclick="saveTheme()">ほぞん</button>
-      </div>
-    </div>`;
-  }
-  return `<div class="theme-card">
-    <div class="ticon">🎯</div>
-    <div class="tbody"><div class="tlabel">いまの たんきゅうテーマ</div><div class="ttext">${theme}</div></div>
-    <button class="edit-btn" onclick="editTheme()">✏️</button>
-  </div>`;
-}
-function fieldCard(icon,label,id,value,tall){
-  const style = tall ? ' style="min-height:120px"' : '';
-  return `<div class="field-card">
-    <div class="field-label"><span class="fi">${icon}</span>${label}</div>
-    <textarea id="${id}"${style} placeholder="みじかい ことばで だいじょうぶ">${esc(value)}</textarea>
-    ${id==='f-searched' ? '<div class="hint">🎤 キーボードの マイクボタンでも 話して 書けるよ</div>' : ''}
-  </div>`;
-}
-function detailBlock(icon,label,value){
-  return `<div class="detail-block"><div class="fi-label"><span>${icon}</span>${label}</div><div class="txt">${value? esc(value) : '(きろくなし)'}</div></div>`;
-}
-
-/* ------------------------------------------------------------
-   12. 記録の「ヒントをもらう」AI連携
-   ------------------------------------------------------------ */
+function restoreFormText(v){ restoreEditFormValues(v.s, v.l, v.w); }
 function restoreEditFormValues(searched, learned, wnext){
   const s = document.getElementById('f-searched'); if(s) s.value = searched;
   const l = document.getElementById('f-learned'); if(l) l.value = learned;
   const w = document.getElementById('f-wnext'); if(w) w.value = wnext;
+}
+function scrollToTop(){
+  window.scrollTo({top:0,behavior:'smooth'});
+  try{ document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }catch(e){}
 }
 async function fetchEntryHints(){
   const searchedVal = document.getElementById('f-searched').value;
@@ -2089,74 +2010,67 @@ function addHintToField(text){
   el.value = el.value.trim() ? (el.value.trim() + ' ' + text) : text;
   formError = '';
 }
+async function saveEntry(id){
+  const searched = document.getElementById('f-searched').value.trim();
+  const learned = document.getElementById('f-learned').value.trim();
+  const wonderNext = document.getElementById('f-wnext').value.trim();
+  if(!searched && !learned && !wonderNext){
+    formError = 'どれか ひとつは かいてみよう!';
+    render();
+    return;
+  }
+  const missingSource = tempAttachments.find(a=>a.type==='web' && !(a.source && a.source.trim()));
+  if(missingSource){
+    formError = '🌐 Webから もってきた がぞうには、しゅってんを 入力してね!';
+    render();
+    restoreEditFormValues(searched, learned, wonderNext);
+    return;
+  }
 
-/* ------------------------------------------------------------
-   13. 画面遷移・ナビゲーション操作
-   ------------------------------------------------------------ */
-function switchTab(v){ view=v; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+  const cameFromPlan = !id && !!linked;
 
-function editTheme(){ editingTheme=true; render(); document.getElementById('theme-input')?.focus(); }
-async function saveTheme(){
-  const v = document.getElementById('theme-input').value.trim();
-  if(v) theme = v;
-  editingTheme = false;
+  if(id){
+    const ex = entries.find(e=>e.id===id);
+    ex.searched=searched; ex.learned=learned; ex.wonderNext=wonderNext; ex.attachments=tempAttachments;
+    selectedId = id;
+  } else {
+    const newEntry = { id:'e'+Date.now(), date:todayISO(), attachments:tempAttachments, searched, learned, wonderNext };
+    entries.push(newEntry);
+    selectedId = newEntry.id;
+
+    // 「ふしぎに思ったこと・次にやること」は、けいかくの タスクとしても のこす
+    // (リンクした タスクが あれば 同じ フェーズに、なければ 「しらべる・あつめる」に)
+    if(wonderNext){
+      const targetPhase = linked ? linked.phaseId : DEFAULT_PHASE;
+      plan[targetPhase].tasks.push({ id:'t'+Date.now(), text:wonderNext, done:false, due:null, fromRecord:true, entryId:newEntry.id });
+    }
+    if(linked && linked.type==='task'){
+      const t = plan[linked.phaseId].tasks.find(x=>x.id===linked.taskId);
+      if(t) t.done = true;
+    }
+  }
+  tempAttachments = [];
+  attachMode = 'picker';
+  linked = null;
   await saveData();
-  render();
-}
-
-function openNew(){ editingId=null; tempAttachments=[]; attachMode='picker'; showMoreAttach=false; attachGraphRows=[]; drawStrokes=[]; editingAttachId=null; formError=''; entryAiSuggestions=null; entryAiLoading=false; entryAiError=''; view='edit'; render(); window.scrollTo({top:0,behavior:'smooth'}); }
-function openEdit(id){
-  editingId=id;
-  const ex = entries.find(e=>e.id===id);
-  tempAttachments = ex && ex.attachments ? ex.attachments.map(a=>({...a})) : [];
-  attachMode='picker'; attachGraphRows=[]; drawStrokes=[]; editingAttachId=null;
-  formError=''; linked=null; entryAiSuggestions=null; entryAiLoading=false; entryAiError='';
-  view='edit'; render(); window.scrollTo({top:0,behavior:'smooth'});
-}
-function cancelEdit(){
-  // けいかくの タスクから 飛んできた ときは、けいかくに もどる
-  const cameFromPlan = !editingId && !!linked;
-  tempAttachments=[]; attachMode='picker'; attachGraphRows=[]; drawStrokes=[]; editingAttachId=null; formError=''; linked=null;
-  view = editingId ? 'detail' : (cameFromPlan ? 'plan' : 'list');
-  render();
-}
-function openDetail(id){ selectedId=id; view='detail'; render(); window.scrollTo({top:0,behavior:'smooth'}); }
-function backToList(){ view='list'; render(); }
-function openGallery(fromView){
-  galleryReturnView = fromView;
-  galleryFilter = 'all';
-  view = 'gallery';
+  view = cameFromPlan ? 'plan' : 'detail';
+  nextStepId = null;
   render();
   window.scrollTo({top:0,behavior:'smooth'});
+  if(cameFromPlan){
+    const n = findNextStep();
+    showToast(n ? `よくできました!つぎは「${n.task.text.length>24 ? n.task.text.slice(0,24)+'…' : n.task.text}」` : 'ぜんぶの ステップが できたよ!🎉');
+  }
 }
-function backFromGallery(){ view = galleryReturnView || 'list'; render(); window.scrollTo({top:0,behavior:'smooth'}); }
-function setGalleryFilter(key){ galleryFilter = key; render(); }
-
-function jumpFromTask(phaseId, taskId){
-  const t = plan[phaseId].tasks.find(x=>x.id===taskId);
-  linked = { type:'task', phaseId, taskId, text:t.text };
-  openNew();
-  if(t.suggestTool==='venn'){ openVennBuilder(); }
+async function deleteEntry(id){
+  entries = entries.filter(e=>e.id!==id);
+  await saveData();
+  view='list';
+  render();
 }
 
 /* ------------------------------------------------------------
-   14. 記録編集フォームの 入力保持ヘルパー
-   ------------------------------------------------------------ */
-function captureFormText(){
-  return {
-    s: document.getElementById('f-searched')?.value || '',
-    l: document.getElementById('f-learned')?.value || '',
-    w: document.getElementById('f-wnext')?.value || '',
-  };
-}
-function restoreFormText(v){ restoreEditFormValues(v.s, v.l, v.w); }
-function scrollToTop(){
-  window.scrollTo({top:0,behavior:'smooth'});
-  try{ document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }catch(e){}
-}
-
-/* ------------------------------------------------------------
-   15. 添付: 写真
+   17. 添付: 写真
    ------------------------------------------------------------ */
 function handleAttachmentFile(ev, kind){
   const file = ev.target.files[0];
@@ -2179,8 +2093,46 @@ function removeAttachmentById(attId){
 }
 
 /* ------------------------------------------------------------
-   16. 添付: 図をかく (お絵かき・せんの りれきベース)
+   18. 添付: 図をかく (お絵かき・せんの りれきベース)
    ------------------------------------------------------------ */
+// 記録編集フォームの「添付」パート: 選んでいる attachMode ごとの描画
+function renderEditAttachDrawing(){
+  let html = `<div class="field-card">
+    <div class="field-label"><span class="fi">✏️</span>${editingAttachId?'図を つづける':'図をかく'}</div>
+    <div class="draw-tools">
+      <button type="button" class="draw-color ${drawMode==='pen'&&drawColor==='#2B2118'?'active':''}" style="background:#2B2118" onclick="setDrawColor('#2B2118')"></button>
+      <button type="button" class="draw-color ${drawMode==='pen'&&drawColor==='#E2542D'?'active':''}" style="background:#E2542D" onclick="setDrawColor('#E2542D')"></button>
+      <button type="button" class="draw-color ${drawMode==='pen'&&drawColor==='#3E8FB0'?'active':''}" style="background:#3E8FB0" onclick="setDrawColor('#3E8FB0')"></button>
+      <button type="button" class="draw-color ${drawMode==='pen'&&drawColor==='#1F5D50'?'active':''}" style="background:#1F5D50" onclick="setDrawColor('#1F5D50')"></button>
+      <button type="button" class="draw-size ${drawSize===3?'active':''}" onclick="setDrawSize(3)">ほそい</button>
+      <button type="button" class="draw-size ${drawSize===8?'active':''}" onclick="setDrawSize(8)">ふとい</button>
+    </div>
+    <div class="draw-tools">
+      <button type="button" class="draw-mode-btn ${drawMode==='eraser'?'active':''}" onclick="setDrawMode('eraser')">🧹 なぞって けす</button>
+      <button type="button" class="draw-mode-btn ${drawMode==='object-eraser'?'active':''}" onclick="setDrawMode('object-eraser')">👆 せんを えらんで けす</button>
+      <button type="button" class="draw-clear" onclick="clearAllStrokes()">🗑️ ぜんぶ けす</button>
+    </div>
+    <canvas id="draw-canvas" width="400" height="280" style="width:100%;touch-action:none;background:#fff;border:2px solid var(--line);border-radius:var(--radius-md);display:block;"></canvas>
+  </div>`;
+  html += `<div class="btn-row"><button class="cta secondary" onclick="cancelDrawing()">やめる</button><button class="cta" onclick="finishDrawing()">✅ できた!</button></div>`;
+  return html;
+}
+function renderEditAttachDrawingChoice(){
+  const existingDrawings = tempAttachments.filter(a=>a.type==='drawing');
+  let html = `<div class="field-card">
+    <div class="field-label"><span class="fi">✏️</span>図をかく</div>
+    <div class="empty-state" style="padding:14px 16px;text-align:left;margin-bottom:12px;"><div class="txt">前に かいた 図が あるよ。つづきを かく? それとも 新しく もう いちまい かく?</div></div>`;
+  html += existingDrawings.map(a=>`
+    <div class="attach-card">
+      <div class="attach-thumb"><img src="${a.dataUrl}"></div>
+      <div class="attach-body"><div class="attach-type">✏️ 図</div></div>
+      <button class="mini-btn" onclick="continueDrawing('${a.id}')">つづきを かく</button>
+    </div>`).join('');
+  html += `<button type="button" class="cta secondary" style="margin-top:6px" onclick="chooseNewDrawing()">🆕 新しく もう いちまい かく</button>`;
+  html += `</div>`;
+  html += `<div class="btn-row"><button class="cta secondary" onclick="cancelDrawingChoice()">やめる</button></div>`;
+  return html;
+}
 function openDrawing(){
   const v = captureFormText();
   const hasExisting = tempAttachments.some(a=>a.type==='drawing');
@@ -2327,8 +2279,46 @@ function initDrawingCanvas(){
 }
 
 /* ------------------------------------------------------------
-   17. 添付: グラフ・ベン図を作る
+   19. 添付: グラフを 作る
    ------------------------------------------------------------ */
+function renderEditAttachGraph(){
+  const rec = computeRecommendedChartType(attachGraphRows);
+  if(!attachGraphUserPicked){ attachGraphChartType = rec; }
+  let html = `<div class="field-card">
+    <div class="field-label"><span class="fi">📊</span>${editingGraphAttachId?'グラフを へんしゅう':'グラフを作る'}</div>
+    <div class="hint" style="margin-bottom:8px;">① まず、グラフの しゅるいを えらぼう</div>
+    <div class="draw-tools" style="margin-bottom:4px;">`;
+  html += ['bar','pie','line'].map(t=>{
+    const labelMap = {bar:'📊 ぼうグラフ', pie:'🥧 円グラフ', line:'📈 おれ線グラフ'};
+    const isRec = t===rec;
+    const isActive = t===attachGraphChartType;
+    return `<button type="button" class="draw-mode-btn ${isActive?'active':''}" onclick="setGraphChartType('${t}')">${labelMap[t]}${isRec?' ✨':''}</button>`;
+  }).join('');
+  html += `</div>
+    <div class="hint" style="margin-bottom:14px;">✨ = データの形からの おすすめ</div>
+    <div class="hint" style="margin-bottom:8px;">② 「こたえ」を 入れて、＋ボタンで 1つずつ 数えよう</div>`;
+  html += attachGraphRows.map((r,idx)=>`
+    <div class="graph-row">
+      <input type="text" placeholder="こたえ(れい:りんご)" value="${escapeAttr(r.label)}" oninput="updateGraphRow(${idx},'label',this.value)">
+      <div class="stepper">
+        <button type="button" onclick="stepGraphValue(${idx},-1)">－</button>
+        <span class="stepper-val">${parseFloat(r.value)||0}</span>
+        <button type="button" onclick="stepGraphValue(${idx},1)">＋</button>
+      </div>
+      <button type="button" onclick="removeGraphRow(${idx})">✕</button>
+    </div>`).join('');
+  html += `<button type="button" class="mini-btn" style="margin-top:4px" onclick="addGraphRow()">＋ こたえを ふやす</button>`;
+  html += `<div class="hint" style="margin:14px 0 8px;">③ できあがりの グラフ</div>`;
+  if(attachGraphTitle.trim()){ html += `<div class="chart-title">${esc(attachGraphTitle.trim())}</div>`; }
+  html += `<div id="graph-preview">${buildChartSVG(attachGraphChartType, attachGraphRows, attachGraphUnit)}</div>`;
+  html += `<div class="hint" style="margin-top:14px;">グラフに 名前や たんいを つけたいときは(にんい)</div>
+    <input type="text" id="graph-title" value="${escapeAttr(attachGraphTitle)}" oninput="updateGraphTitle(this.value)" placeholder="グラフの だいめい れい: すきな くだもの しらべ" style="width:100%;border:2px solid var(--line);border-radius:var(--radius-md);padding:8px 11px;font-family:inherit;font-size:var(--text-sm);font-weight:600;margin-bottom:8px;">
+    <input type="text" id="graph-unit" value="${escapeAttr(attachGraphUnit)}" oninput="updateGraphUnit(this.value)" placeholder="たんい れい: 人、回、こ、cm" style="width:100%;border:2px solid var(--line);border-radius:var(--radius-md);padding:8px 11px;font-family:inherit;font-size:var(--text-sm);font-weight:600;">
+  </div>`;
+  if(formError){ html += `<div class="form-error show">${formError}</div>`; }
+  html += `<div class="btn-row"><button class="cta secondary" onclick="cancelGraph()">やめる</button><button class="cta" onclick="finishGraph()">✅ できた!</button></div>`;
+  return html;
+}
 function buildBarChartSVG(rows, unit){
   const valid = (rows||[]).filter(r=>r.label && String(r.label).trim()!=='' && r.value!=='' && !isNaN(parseFloat(r.value)));
   if(valid.length===0) return `<div class="next-empty">ラベルと かずを 入れると、グラフが できるよ。</div>`;
@@ -2516,6 +2506,31 @@ function finishGraph(){
   scrollToTop();
 }
 
+/* ------------------------------------------------------------
+   20. 添付: ベン図で 比べる
+   ------------------------------------------------------------ */
+function renderEditAttachVenn(){
+  let html = `<div class="field-card">
+    <div class="field-label"><span class="fi">🔵</span>${editingVennAttachId?'ベン図を へんしゅう':'ベン図で くらべる'}</div>
+    <div class="hint" style="margin-bottom:8px;">① くらべる 2つの ものの 名前を 入れよう</div>
+    <div class="graph-row">
+      <input type="text" placeholder="Aの 名前(れい: りんご)" value="${escapeAttr(attachVennLabelA)}" oninput="updateVennLabelA(this.value)">
+      <input type="text" placeholder="Bの 名前(れい: みかん)" value="${escapeAttr(attachVennLabelB)}" oninput="updateVennLabelB(this.value)">
+    </div>
+    <div class="hint" style="margin:14px 0 8px;">② あてはまる ことを、1行に 1こずつ 書こう</div>
+    <div class="field-label" style="font-size:var(--text-xs);margin-bottom:4px;">${esc(attachVennLabelA||'A')}だけ</div>
+    <textarea id="venn-only-a" oninput="updateVennOnlyA(this.value)" style="min-height:56px;">${esc(attachVennOnlyAText)}</textarea>
+    <div class="field-label" style="font-size:var(--text-xs);margin:10px 0 4px;">${esc(attachVennLabelB||'B')}だけ</div>
+    <textarea id="venn-only-b" oninput="updateVennOnlyB(this.value)" style="min-height:56px;">${esc(attachVennOnlyBText)}</textarea>
+    <div class="field-label" style="font-size:var(--text-xs);margin:10px 0 4px;">りょうほう</div>
+    <textarea id="venn-both" oninput="updateVennBoth(this.value)" style="min-height:56px;">${esc(attachVennBothText)}</textarea>
+    <div class="hint" style="margin:14px 0 8px;">③ できあがりの ベン図</div>
+    <div id="venn-preview">${buildVennSVG(attachVennLabelA, attachVennLabelB, splitVennText(attachVennOnlyAText), splitVennText(attachVennOnlyBText), splitVennText(attachVennBothText))}</div>
+  </div>`;
+  if(formError){ html += `<div class="form-error show">${formError}</div>`; }
+  html += `<div class="btn-row"><button class="cta secondary" onclick="cancelVenn()">やめる</button><button class="cta" onclick="finishVenn()">✅ できた!</button></div>`;
+  return html;
+}
 // --- ベン図(比べて 自分の考えを もつ ための 思考ツール) ---
 function splitVennText(text){
   return String(text||'').split('\n').map(s=>s.trim()).filter(Boolean);
@@ -2615,8 +2630,27 @@ function finishVenn(){
 }
 
 /* ------------------------------------------------------------
-   18. 添付: Webから いんよう(引用)
+   21. 添付: Webから いんよう(引用)
    ------------------------------------------------------------ */
+function renderEditAttachWeb(){
+  let html = `<div class="field-card">
+    <div class="field-label"><span class="fi">🌐</span>Webから いんよう</div>
+    <textarea id="web-text" placeholder="しらべた ページから、だいじな ところを みじかく 書きうつそう" style="min-height:90px;">${esc(attachWebText)}</textarea>
+    <div class="hint">☝️ みじかく、だいじな ところだけ いんようしよう(まるごと コピーは しない)</div>
+  </div>`;
+  if(attachWebImage){
+    html += `<div class="photo-preview"><img src="${attachWebImage}"><button class="photo-remove" onclick="removeWebImage()">✕</button></div>`;
+  } else {
+    html += `<label class="photo-btn" style="width:100%;flex:none;margin-bottom:12px;"><input type="file" accept="image/*" style="display:none" onchange="handleWebImage(event)"><span class="pi">🖼️</span>がぞうも つける(にんい)</label>`;
+  }
+  html += `<div class="field-card" style="padding:12px 14px;">
+    <div class="field-label" style="margin-bottom:6px;"><span class="fi">🔗</span>しゅってん(URLや サイトめい)<span style="color:var(--coral-deep)">※ひつよう</span></div>
+    <input type="text" class="source-input ${!attachWebSource.trim()&&webCiteTouched?'missing':''}" id="web-source" value="${escapeAttr(attachWebSource)}" oninput="updateWebSource(this.value)" placeholder="れい: ◯◯市の こうしきサイト、△△しんぶん など">
+  </div>`;
+  if(formError){ html += `<div class="form-error show">${formError}</div>`; }
+  html += `<div class="btn-row"><button class="cta secondary" onclick="cancelWebCite()">やめる</button><button class="cta" onclick="finishWebCite()">✅ できた!</button></div>`;
+  return html;
+}
 function openWebCite(){
   const v = captureFormText();
   attachWebText=''; attachWebImage=null; attachWebSource=''; webCiteTouched=false;
@@ -2684,85 +2718,7 @@ function finishWebCite(){
 }
 
 /* ------------------------------------------------------------
-   19. 記録の保存・削除
-   ------------------------------------------------------------ */
-async function saveEntry(id){
-  const searched = document.getElementById('f-searched').value.trim();
-  const learned = document.getElementById('f-learned').value.trim();
-  const wonderNext = document.getElementById('f-wnext').value.trim();
-  if(!searched && !learned && !wonderNext){
-    formError = 'どれか ひとつは かいてみよう!';
-    render();
-    return;
-  }
-  const missingSource = tempAttachments.find(a=>a.type==='web' && !(a.source && a.source.trim()));
-  if(missingSource){
-    formError = '🌐 Webから もってきた がぞうには、しゅってんを 入力してね!';
-    render();
-    restoreEditFormValues(searched, learned, wonderNext);
-    return;
-  }
-
-  const cameFromPlan = !id && !!linked;
-
-  if(id){
-    const ex = entries.find(e=>e.id===id);
-    ex.searched=searched; ex.learned=learned; ex.wonderNext=wonderNext; ex.attachments=tempAttachments;
-    selectedId = id;
-  } else {
-    const newEntry = { id:'e'+Date.now(), date:todayISO(), attachments:tempAttachments, searched, learned, wonderNext };
-    entries.push(newEntry);
-    selectedId = newEntry.id;
-
-    // 「ふしぎに思ったこと・次にやること」は、けいかくの タスクとしても のこす
-    // (リンクした タスクが あれば 同じ フェーズに、なければ 「しらべる・あつめる」に)
-    if(wonderNext){
-      const targetPhase = linked ? linked.phaseId : DEFAULT_PHASE;
-      plan[targetPhase].tasks.push({ id:'t'+Date.now(), text:wonderNext, done:false, due:null, fromRecord:true, entryId:newEntry.id });
-    }
-    if(linked && linked.type==='task'){
-      const t = plan[linked.phaseId].tasks.find(x=>x.id===linked.taskId);
-      if(t) t.done = true;
-    }
-  }
-  tempAttachments = [];
-  attachMode = 'picker';
-  linked = null;
-  await saveData();
-  view = cameFromPlan ? 'plan' : 'detail';
-  nextStepId = null;
-  render();
-  window.scrollTo({top:0,behavior:'smooth'});
-  if(cameFromPlan){
-    const n = findNextStep();
-    showToast(n ? `よくできました!つぎは「${n.task.text.length>24 ? n.task.text.slice(0,24)+'…' : n.task.text}」` : 'ぜんぶの ステップが できたよ!🎉');
-  }
-}
-
-async function deleteEntry(id){
-  entries = entries.filter(e=>e.id!==id);
-  await saveData();
-  view='list';
-  render();
-}
-
-/* ------------------------------------------------------------
-   20. けいかくタスクの 追加・完了・削除
-   ------------------------------------------------------------ */
-async function toggleTask(phaseId, taskId){
-  const t = plan[phaseId].tasks.find(x=>x.id===taskId);
-  t.done = !t.done;
-  await saveData();
-  render();
-}
-async function deleteTask(phaseId, taskId){
-  plan[phaseId].tasks = plan[phaseId].tasks.filter(x=>x.id!==taskId);
-  await saveData();
-  render();
-}
-
-/* ------------------------------------------------------------
-   21. 先生とのリアルタイム連携 (Firebase)
+   22. 先生との リアルタイム連携 (Firebase)
    ------------------------------------------------------------ */
 // Firebaseコンソール(プロジェクトの設定 → マイアプリ)で表示される設定値を、ここに貼りつける
 const FIREBASE_CONFIG = {
@@ -2776,7 +2732,6 @@ const FIREBASE_CONFIG = {
 const IDENTITY_STORAGE_KEY = 'tankyu-identity';
 const ROOM_STORAGE_KEY = 'tankyu-room-code';
 let unsubscribeComments = null;
-
 function initFirebase(){
   try{
     if(typeof firebase === 'undefined') return; // CDNが 読みこめなかった ばあい
@@ -2785,7 +2740,6 @@ function initFirebase(){
     firebaseReady = true;
   } catch(e){ console.error('firebase init failed', e); }
 }
-
 // Firestoreの ドキュメントIDに 使えない文字を のぞく
 function sanitizeKey(s){
   return String(s||'').trim().replace(/[\/\.\#\$\[\]]/g, '').slice(0,40);
@@ -2796,7 +2750,6 @@ function computeStudentKey(classLabel, number){
 function studentDocRef(){
   return firebase.firestore().collection('rooms').doc(roomCode).collection('students').doc(studentKey);
 }
-
 function loadIdentity(){
   try{
     const savedRoom = localStorage.getItem(ROOM_STORAGE_KEY);
@@ -2816,7 +2769,6 @@ function saveIdentity(identity, room){
     localStorage.setItem(ROOM_STORAGE_KEY, room);
   } catch(e){ console.error('identity save failed', e); }
 }
-
 function renderIdentityView(){
   return `<div class="identity-wrap">
     ${mascotSVG(64)}
@@ -2848,7 +2800,6 @@ async function submitIdentityForm(){
   render();
   signInAndListen();
 }
-
 async function signInAndListen(){
   if(!firebaseReady || !roomCode || !studentKey) return;
   try{
@@ -2857,7 +2808,6 @@ async function signInAndListen(){
     await syncStatusToFirebase();
   } catch(e){ console.error('firebase signin failed', e); }
 }
-
 function computeProgressPct(){
   const allTasks = PHASES_META.flatMap(p=>plan[p.id].tasks);
   const doneCount = allTasks.filter(t=>t.done).length;
@@ -2883,7 +2833,6 @@ async function syncStatusToFirebase(){
     plan: PHASES_META.reduce((acc,p) => { acc[p.id] = { tasks: (plan[p.id]?.tasks||[]).map(t => ({ text:t.text, done:t.done, due:t.due||null })) }; return acc; }, {}),
   }, {merge:true});
 }
-
 function listenForComments(){
   if(!firebaseReady || !roomCode || !studentKey) return;
   if(unsubscribeComments) return; // 二重登録を ふせぐ
@@ -2918,7 +2867,7 @@ async function markCommentRead(commentId){
 }
 
 /* ------------------------------------------------------------
-   22. 起動
+   23. 起動
    ------------------------------------------------------------ */
 initFirebase();
 loadIdentity();
