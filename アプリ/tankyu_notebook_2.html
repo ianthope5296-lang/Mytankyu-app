@@ -408,6 +408,19 @@
   .pl-add-input{ display:flex; gap:6px; margin-top:4px; }
   .pl-add-input input{ flex:1; min-width:0; font-family:inherit; font-size:var(--t-body); border:2px solid var(--sky); border-radius:var(--radius-md); padding:8px 10px; }
   .pl-add-input button{ font-family:inherit; font-weight:800; font-size:var(--t-body); border:none; background:var(--forest); color:#fff; border-radius:var(--radius-md); min-width:var(--tap-min); min-height:var(--tap-min); cursor:pointer; }
+  /* レーンの 名前の よこの ✏️ */
+  /* 見た目は 小さく(名前の はばを のこす)、押せる はんいは ::after で 44px */
+  .pl-lane-rename{ position:relative; flex:none; width:26px; height:var(--tap-min); display:flex; align-items:center; justify-content:center; font-size:var(--t-body); background:none; border:none; border-radius:var(--radius-sm); cursor:pointer; padding:0; }
+  .pl-lane-rename::after{ content:''; position:absolute; left:50%; top:50%; width:var(--tap-min); height:var(--tap-min); transform:translate(-50%,-50%); }
+  .pl-lane-rename:hover{ background:#fff; }
+  /* しらべること(レーン)を ふやす */
+  .pl-lane-add{ display:block; width:100%; margin-top:10px; min-height:var(--tap-min); font-family:inherit; font-size:var(--t-body); font-weight:800; color:var(--forest-deep); background:none; border:2px dashed var(--line); border-radius:var(--radius-lg); padding:10px; cursor:pointer; }
+  .pl-lane-add:hover{ background:#fff; }
+  .pl-lane-form{ margin-top:10px; background:#fff; border:2px solid var(--sky); border-radius:var(--radius-lg); padding:12px; display:flex; flex-direction:column; gap:8px; }
+  .pl-lane-form label{ font-size:var(--t-meta); font-weight:800; color:var(--ink-soft); }
+  .pl-lane-form input{ font-family:inherit; font-size:var(--t-body); border:2px solid var(--line); border-radius:var(--radius-md); padding:8px 10px; min-height:var(--tap-min); }
+  .pl-lane-form input:focus{ border-color:var(--sky); outline:none; }
+  .pl-lane-form .row{ display:flex; gap:8px; }
   .pl-join{ display:flex; justify-content:center; margin:6px 0; }
   .pl-final{ display:flex; align-items:center; gap:10px; background:var(--sun); border-radius:var(--radius-lg); padding:10px 16px 10px 10px; margin-bottom:12px; min-height:60px; }
   .pl-final .pl-dot{ border-color:var(--ink); background:rgba(255,255,255,.7); }
@@ -688,6 +701,7 @@ let linked = null; // {type:'task', phaseId, taskId, text}
 let nextStepId = null; // 「★つぎに やること」に なっている タスクid
 let editingTopic = null; // 名前を編集中の トピック名(旧名)
 let addingStepForTopic = null; // ステップ追加の入力欄を出しているトピック名
+let addingLane = false; // 「＋ しらべることを ふやす」の入力欄を出しているか
 let historyOpenIdx = null; // 開いている過去のステップチャート(planHistory)のインデックス
 let dragCtx = null; // レーンの ドラッグ並び替え状態
 let scTopicNamesSnapshot = []; // 直近の描画での トピック名の並び(ドラッグ終了時の並び替え確定に使う)
@@ -953,6 +967,35 @@ async function confirmRenameTopic(oldName){
   await renameTopic(oldName, newName);
   render();
 }
+/* ---- しらべること(レーン)を ふやす ----
+   レーンは「その トピックの ステップが 1つ以上 ある」ときだけ 存在する(ensureTopicOrder)。
+   そのため、名前と さいしょの ステップを いっしょに 入れてもらう(データの 形は かえない)。 */
+function startAddLane(){
+  addingLane = true; render();
+  const el = document.getElementById('lane-name-input');
+  if(el) el.focus();
+}
+function cancelAddLane(){
+  addingLane = false; render();
+}
+async function confirmAddLane(){
+  const nameEl = document.getElementById('lane-name-input');
+  const stepEl = document.getElementById('lane-step-input');
+  const name = (nameEl ? nameEl.value : '').trim();
+  const step = (stepEl ? stepEl.value : '').trim();
+  if(!name){ showToast('しらべることの 名前を 書いてね'); if(nameEl) nameEl.focus(); return; }
+  if(!step){ showToast('さいしょに やることを 書いてね'); if(stepEl) stepEl.focus(); return; }
+  pushUndo('しらべることを ふやしたこと');
+  addingLane = false;
+  ensureTopicOrder();
+  // おなじ 名前の レーンが あれば、その レーンの さいごに ステップを たす
+  await addTopicStep(name, step);
+  if(!plan.topicOrder.includes(name)){ plan.topicOrder.push(name); await saveData(); }
+  render();
+  const lanes = document.getElementById('sc-lanes-container');
+  if(lanes) lanes.scrollLeft = lanes.scrollWidth; // 右はしに ふえた レーンを 見せる
+  showToast(`「${name}」を ふやしたよ`);
+}
 async function renameTopic(oldName, newName){
   newName = (newName||'').trim();
   if(!newName || newName===oldName) return;
@@ -1062,7 +1105,7 @@ async function undoLastChange(){
   plan = JSON.parse(entry.planSnap);
   theme = entry.themeSnap;
   planHistory = JSON.parse(entry.historySnap);
-  editingTopic = null; addingStepForTopic = null;
+  editingTopic = null; addingStepForTopic = null; addingLane = false;
   await saveData();
   render();
   showToast(`「${entry.label}」を もとに もどしたよ`);
@@ -1123,7 +1166,8 @@ function scLaneHTML(topic, idx){
       <div class="sc-badge">${idx+1}</div>
       ${editingTopic===topic.name
         ? `<div class="pl-lane-title"><input id="topic-input-${idx}" value="${escapeAttr(topic.name)}" onkeydown="if(event.key==='Enter')confirmRenameTopic('${escapeAttr(topic.name)}')" onblur="confirmRenameTopic('${escapeAttr(topic.name)}')"></div>`
-        : `<button class="pl-lane-title" title="タップして 名前を かえる" onclick="startRenameTopic('${escapeAttr(topic.name)}')">${esc(topic.name)}</button>`}
+        : `<button class="pl-lane-title" title="タップして 名前を かえる" onclick="startRenameTopic('${escapeAttr(topic.name)}')">${esc(topic.name)}</button>
+           <button class="pl-lane-rename" title="名前を なおす" aria-label="${escapeAttr(topic.name).replace(/"/g,'&quot;')} の 名前を なおす" onclick="startRenameTopic('${escapeAttr(topic.name)}')">✏️</button>`}
       <span class="pl-lane-count">${done}/${topic.items.length}</span>
     </div>
     <ul class="pl-steps">`;
@@ -1217,6 +1261,17 @@ function diagramPlanHTML(){
   html += `<div class="pl-lanes" id="sc-lanes-container">`;
   topics.forEach((topic,idx)=>{ html += scLaneHTML(topic, idx); });
   html += `</div>`;
+  if(addingLane){
+    html += `<div class="pl-lane-form" role="group" aria-label="しらべることを ふやす">
+      <label for="lane-name-input">しらべることの 名前</label>
+      <input id="lane-name-input" placeholder="れい:お店の 人の くふう" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('lane-step-input').focus()}">
+      <label for="lane-step-input">さいしょに やること</label>
+      <input id="lane-step-input" placeholder="れい:お店の 人に 話を 聞く" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmAddLane()}">
+      <div class="row"><button class="pl-btn primary" onclick="confirmAddLane()">✓ ついか</button><button class="pl-btn ghost" onclick="cancelAddLane()">やめる</button></div>
+    </div>`;
+  } else {
+    html += `<button class="pl-lane-add" onclick="startAddLane()">＋ しらべることを ふやす</button>`;
+  }
 
   if(finalTask){
     const f = shortFinalText(finalTask.task.text, topics.length);
