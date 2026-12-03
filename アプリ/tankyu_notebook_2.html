@@ -517,6 +517,12 @@
   .show-bar .pl-btn:disabled{ opacity:.4; cursor:default; }
   .show-count{ font-size:var(--t-body); font-weight:800; color:var(--ink); min-width:64px; text-align:center; }
   @media print{ .show{ display:none !important; } }
+  /* ==== きろくの 書きかけの 自動ほぞん ==== */
+  .autosave-note{ font-size:var(--t-meta); font-weight:700; color:var(--ink-soft); text-align:center; margin:4px 0 10px; min-height:1.4em; }
+  .draft-banner{ display:flex; align-items:center; flex-wrap:wrap; gap:8px; background:var(--tint-green); border:2px solid var(--forest); border-radius:var(--radius-md); padding:8px 12px; margin-bottom:14px; font-size:var(--t-body); font-weight:800; color:var(--forest-deep); }
+  .draft-banner .msg{ flex:1 1 180px; }
+  .draft-banner button{ font-family:inherit; font-size:var(--t-meta); font-weight:800; min-height:var(--tap-min); padding:0 14px; border-radius:var(--radius-pill); border:2px solid var(--forest); background:#fff; color:var(--forest-deep); cursor:pointer; }
+  .draft-banner button.danger{ background:var(--coral); border-color:var(--coral); color:#fff; }
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -1719,6 +1725,7 @@ function renderWizardView(){
 function render(){
   const app = document.getElementById('app');
   nextStepId = null;
+  flushEntryDraft(); // きろく画面の 書きかけを、作りなおす まえに ほぞん
 
   if(view==='identity'){ app.innerHTML = renderIdentityView(); return; }
   if(view==='list') view = 'present'; // 前の きろくタブ → まとめる
@@ -1744,7 +1751,11 @@ function render(){
       const el = document.getElementById(id);
       if(el) el.addEventListener('input', ()=>{ formError=''; });
     });
+    ['f-searched','f-learned','f-wnext'].forEach(id=>{
+      document.getElementById(id)?.addEventListener('input', scheduleEntryDraftSave);
+    });
     if(attachMode==='drawing'){ initDrawingCanvas(); }
+    saveEntryDraftNow(true); // 写真などの 追加・削除も ほぞん(文字が かわっていなければ 何もしない)
   }
   updateWideChartClass();
 }
@@ -1757,18 +1768,20 @@ async function saveTheme(){
   await saveData();
   render();
 }
-function openNew(){ editingId=null; tempAttachments=[]; attachMode='picker'; showMoreAttach=false; attachGraphRows=[]; drawStrokes=[]; editingAttachId=null; formError=''; entryAiSuggestions=null; entryAiLoading=false; entryAiError=''; view='edit'; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+function openNew(){ editingId=null; tempAttachments=[]; attachMode='picker'; showMoreAttach=false; attachGraphRows=[]; drawStrokes=[]; editingAttachId=null; formError=''; entryAiSuggestions=null; entryAiLoading=false; entryAiError=''; beginEntryDraft(); view='edit'; render(); window.scrollTo({top:0,behavior:'smooth'}); }
 function openEdit(id){
   editingId=id;
   const ex = entries.find(e=>e.id===id);
   tempAttachments = ex && ex.attachments ? ex.attachments.map(a=>({...a})) : [];
   attachMode='picker'; attachGraphRows=[]; drawStrokes=[]; editingAttachId=null;
   formError=''; linked=null; entryAiSuggestions=null; entryAiLoading=false; entryAiError='';
+  beginEntryDraft();
   view='edit'; render(); window.scrollTo({top:0,behavior:'smooth'});
 }
 function cancelEdit(){
   // けいかくの タスクから 飛んできた ときは、けいかくに もどる
   const cameFromPlan = !editingId && !!linked;
+  endEntryDraft(false); // 書きかけは のこす(つぎに ひらくと もどる)
   tempAttachments=[]; attachMode='picker'; attachGraphRows=[]; drawStrokes=[]; editingAttachId=null; formError=''; linked=null;
   view = editingId ? 'detail' : (cameFromPlan ? 'plan' : 'list');
   render();
@@ -2148,13 +2161,134 @@ function draftSectionHTML(){
 /* ------------------------------------------------------------
    16. きろくの 編集画面 (入力の 保持・ヒント・保存・削除)
    ------------------------------------------------------------ */
+/* ---- きろくの 書きかけの 自動ほぞん(本物の きろくとは べつに、この 端末の localStorage「tankyu-entry-drafts」へ) ----
+   ・本物の きろく(entries)に なるのは、いままでどおり「きろくする」を おしたとき
+   ・あて先ごとに 1つ: new(あたらしい きろく)/ task:タスクid(けいかくから)/ edit:きろくid(へんしゅう) */
+const ENTRY_DRAFTS_KEY = 'tankyu-entry-drafts';
+let entryDraftKey = null;     // いま ひらいている きろく画面の あて先
+let entryDraftRestored = false; // 書きかけを もどして ひらいたか
+let entryDraftConfirm = false;  // 「ほんとうに けす?」を 出しているか
+let entryDraftTimer = null;
+function currentEntryDraftKey(){
+  if(editingId) return 'edit:'+editingId;
+  if(linked && linked.taskId) return 'task:'+linked.taskId;
+  return 'new';
+}
+function loadEntryDrafts(){
+  try{ return JSON.parse(localStorage.getItem(ENTRY_DRAFTS_KEY) || '{}') || {}; }catch(e){ return {}; }
+}
+function writeEntryDrafts(all){
+  // あたらしい じゅんに 10こまで
+  const keys = Object.keys(all).sort((a,b)=>(all[b].at||0)-(all[a].at||0));
+  keys.slice(10).forEach(k=>delete all[k]);
+  try{ localStorage.setItem(ENTRY_DRAFTS_KEY, JSON.stringify(all)); return 'full'; }
+  catch(e){
+    // 写真が 多くて 入らない ときは、文字だけ ほぞんする
+    const textOnly = {};
+    Object.keys(all).forEach(k=>{ textOnly[k] = {...all[k], attachments:null}; });
+    try{ localStorage.setItem(ENTRY_DRAFTS_KEY, JSON.stringify(textOnly)); return 'text'; }
+    catch(e2){ return 'fail'; }
+  }
+}
+function removeEntryDraft(key){
+  const all = loadEntryDrafts();
+  if(all[key]){ delete all[key]; writeEntryDrafts(all); }
+}
+function entryOriginal(key){
+  if(key && key.startsWith('edit:')){
+    const ex = entries.find(e=>e.id===key.slice(5));
+    if(ex) return { s:ex.searched||'', l:ex.learned||'', w:ex.wonderNext||'', attachments:ex.attachments||[] };
+  }
+  return { s:'', l:'', w:'', attachments:[] };
+}
+function setAutosaveNote(text){
+  const el = document.getElementById('autosave-note');
+  if(el) el.textContent = text;
+}
+// quiet = true のときは、かわっていなければ 表示も かえない
+function saveEntryDraftNow(quiet){
+  if(!entryDraftKey) return;
+  const fs = document.getElementById('f-searched');
+  if(!fs) return; // きろく画面が 出ていない
+  const all = loadEntryDrafts();
+  const d = {
+    s: fs.value,
+    l: document.getElementById('f-learned')?.value || '',
+    w: document.getElementById('f-wnext')?.value || '',
+    attachments: tempAttachments,
+    at: Date.now(),
+  };
+  const orig = entryOriginal(entryDraftKey);
+  const same = d.s.trim()===orig.s.trim() && d.l.trim()===orig.l.trim() && d.w.trim()===orig.w.trim()
+            && JSON.stringify(d.attachments)===JSON.stringify(orig.attachments);
+  if(same){
+    if(all[entryDraftKey]){ delete all[entryDraftKey]; writeEntryDrafts(all); }
+    return;
+  }
+  const prev = all[entryDraftKey];
+  if(quiet && prev && prev.s===d.s && prev.l===d.l && prev.w===d.w && JSON.stringify(prev.attachments)===JSON.stringify(d.attachments)) return;
+  all[entryDraftKey] = d;
+  const r = writeEntryDrafts(all);
+  setAutosaveNote(r==='full' ? '✓ じどうで ほぞんしたよ' : r==='text' ? '✓ 文だけ ほぞんしたよ(しゃしんが 多くて 入らなかった)' : '⚠️ ほぞんできなかったよ');
+}
+function scheduleEntryDraftSave(){
+  clearTimeout(entryDraftTimer);
+  setAutosaveNote('…');
+  entryDraftTimer = setTimeout(()=>saveEntryDraftNow(false), 700);
+}
+function flushEntryDraft(){
+  if(entryDraftTimer){ clearTimeout(entryDraftTimer); entryDraftTimer = null; }
+  saveEntryDraftNow(true);
+}
+// きろく画面を ひらく ときに よぶ。書きかけが あれば もどす
+function beginEntryDraft(){
+  entryDraftKey = currentEntryDraftKey();
+  entryDraftConfirm = false;
+  const d = loadEntryDrafts()[entryDraftKey];
+  entryDraftRestored = !!d;
+  if(d && Array.isArray(d.attachments)) tempAttachments = d.attachments.map(a=>({...a}));
+}
+function endEntryDraft(discard){
+  if(entryDraftTimer){ clearTimeout(entryDraftTimer); entryDraftTimer = null; }
+  if(!discard) saveEntryDraftNow(true);
+  else if(entryDraftKey) removeEntryDraft(entryDraftKey);
+  entryDraftKey = null; entryDraftRestored = false; entryDraftConfirm = false;
+}
+function askDiscardEntryDraft(){ const v = captureFormText(); entryDraftConfirm = true; render(); restoreFormText(v); }
+function cancelDiscardEntryDraft(){ const v = captureFormText(); entryDraftConfirm = false; render(); restoreFormText(v); }
+function discardEntryDraft(){
+  const key = entryDraftKey;
+  if(entryDraftTimer){ clearTimeout(entryDraftTimer); entryDraftTimer = null; }
+  removeEntryDraft(key);
+  tempAttachments = entryOriginal(key).attachments.map(a=>({...a}));
+  attachMode = 'picker';
+  entryDraftRestored = false; entryDraftConfirm = false;
+  // 画面の 文字も もとに もどしてから 作りなおす(render の さいしょで また ほぞん されないように)
+  const o = entryOriginal(key);
+  restoreEditFormValues(o.s, o.l, o.w);
+  render();
+  showToast('書きかけを けしたよ');
+}
+function entryDraftBannerHTML(){
+  if(!entryDraftRestored) return '';
+  if(entryDraftConfirm){
+    return `<div class="draft-banner"><span class="msg">ほんとうに けす？</span>
+      <button class="danger" onclick="discardEntryDraft()">けす</button>
+      <button onclick="cancelDiscardEntryDraft()">やめる</button></div>`;
+  }
+  return `<div class="draft-banner"><span class="msg">📝 書きかけを もどしたよ</span>
+    <button onclick="askDiscardEntryDraft()">✕ けして さいしょから</button></div>`;
+}
 function renderEditView(){
   const isNew = editingId===null;
-  const src = isNew ? {searched:'',learned:'',wonderNext:''} : entries.find(e=>e.id===editingId);
+  const base = isNew ? {searched:'',learned:'',wonderNext:''} : entries.find(e=>e.id===editingId);
+  const dft = entryDraftKey ? loadEntryDrafts()[entryDraftKey] : null;
+  const src = dft ? {searched:dft.s, learned:dft.l, wonderNext:dft.w} : base;
   let html = `<button class="back-btn" onclick="cancelEdit()">← もどる</button>`;
   html += themeCardHTML(true);
   html += `<div class="section-title">${isNew?'きょうの たんけんを きろく':'きろくを へんしゅう'}</div>`;
   if(linked){ html += `<div class="linked-banner">🔗 けいかくから: ${esc(linked.text)}</div>`; }
+  html += entryDraftBannerHTML();
   if(formError){ html += `<div class="form-error show">${formError}</div>`; }
 
   if(attachMode==='drawing') html += renderEditAttachDrawing();
@@ -2180,6 +2314,7 @@ function renderEditView(){
 
   html += fieldCard('❓➡️','ふしぎに思ったこと・つぎに やること','f-wnext', src.wonderNext);
 
+  html += `<div class="autosave-note" id="autosave-note" aria-live="polite">${dft ? '✓ じどうで ほぞんしてあるよ' : '書くと、じどうで ほぞんされるよ'}</div>`;
   html += `<div class="btn-row">
     <button class="cta secondary" onclick="cancelEdit()">やめる</button>
     <button class="cta" onclick="saveEntry('${isNew?'':editingId}')">きろくする</button>
@@ -2371,6 +2506,7 @@ async function saveEntry(id){
       if(t) t.done = true;
     }
   }
+  endEntryDraft(true); // 本物の きろくに なったので、書きかけは いらない
   tempAttachments = [];
   attachMode = 'picker';
   linked = null;
@@ -2386,6 +2522,7 @@ async function saveEntry(id){
 }
 async function deleteEntry(id){
   entries = entries.filter(e=>e.id!==id);
+  removeEntryDraft('edit:'+id);
   await saveData();
   view='list';
   render();
