@@ -481,6 +481,22 @@
   .pl-lane-title{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
   .pl-chip{ max-width:100%; min-width:0; }
   .pl-chip .t{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+  /* ==== 🤖 テーマを さがす(きめる タブ) ==== */
+  .tf-card{ scroll-margin-top:90px; background:#fff; border:2px solid var(--line); border-radius:var(--radius-lg); padding:18px 20px; margin-bottom:20px; }
+  .tf-card .lbl{ font-size:var(--t-meta); font-weight:800; color:var(--sky-ink); }
+  .tf-card .desc{ font-size:var(--t-body); font-weight:500; color:var(--ink); line-height:1.6; margin:6px 0 14px; }
+  .tf-q{ font-size:var(--t-head); font-weight:800; line-height:1.5; color:var(--forest-deep); margin:4px 0 14px; }
+  .tf-opts{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+  .tf-opt{ display:flex; align-items:center; gap:10px; min-height:64px; padding:10px 12px; font-family:inherit; font-size:var(--t-body); font-weight:700; line-height:1.4; text-align:left; color:var(--ink); background:var(--tint-warm); border:2px solid var(--line); border-radius:var(--radius-md); cursor:pointer; }
+  .tf-opt .e{ font-size:26px; flex-shrink:0; }
+  .tf-opt:active{ border-color:var(--forest); }
+  .tf-themes{ display:flex; flex-direction:column; gap:10px; }
+  .tf-theme{ display:flex; align-items:flex-start; gap:10px; width:100%; min-height:var(--tap-min); padding:14px 16px; font-family:inherit; font-size:var(--t-body); font-weight:700; line-height:1.7; text-align:left; color:var(--ink); background:#fff; border:2px solid var(--forest); border-radius:var(--radius-md); cursor:pointer; }
+  .tf-theme .e{ font-size:22px; flex-shrink:0; line-height:1.5; }
+  .tf-theme:active{ background:var(--tint-green); }
+  .tf-foot{ display:flex; gap:10px; margin-top:14px; }
+  .tf-foot .pl-btn{ flex:1; min-height:var(--tap-min); }
+  @media (max-width:420px){ .tf-opts{ grid-template-columns:1fr; } }
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -1347,10 +1363,143 @@ function planGoalHTML(){
   }
   return html;
 }
-/* ---- 🎯きめる タブ(ゴールと、けいかくづくりの 入り口。テーマさがしは あとで ここに 入れる) ---- */
+/* ---- 🤖 テーマを さがす(4つの しつもん → テーマの こうほ 3つ。もとは tankyu_theme_finder_1.html) ---- */
+const TF_QUESTIONS = [
+  { key:'q1', text:'いちばん わくわくするのは、どんな とき？', opts:[
+    {id:'A', emoji:'🐛', label:'いきものを<br>見る・さがす'},
+    {id:'B', emoji:'🔨', label:'こうさく・<br>ものづくり'},
+    {id:'C', emoji:'🔍', label:'なぞ・クイズを<br>考える'},
+    {id:'D', emoji:'⚽', label:'からだを<br>うごかす'},
+  ]},
+  { key:'q2', text:'きょうみが あるのは、どんな こと？', opts:[
+    {id:'1', emoji:'🌱', label:'しぜん・<br>いきもの'},
+    {id:'2', emoji:'🏘️', label:'まち・<br>くらし'},
+    {id:'3', emoji:'🚀', label:'みらい・<br>かがく'},
+    {id:'4', emoji:'🎨', label:'ものがたり・<br>アート'},
+  ]},
+  { key:'q3', text:'しらべるなら、どんな <ruby>方法<rt>ほうほう</rt></ruby>が すき？', opts:[
+    {id:'1', emoji:'🚶', label:'げんばに<br>行って見る', method:'げんばに 行って'},
+    {id:'2', emoji:'📚', label:'本や ネットで<br>しらべる', method:'本や ネットで'},
+    {id:'3', emoji:'🎤', label:'だれかに<br>話を聞く', method:'だれかに 話を 聞いて'},
+    {id:'4', emoji:'🧪', label:'じっけんして<br>たしかめる', method:'じっけんして'},
+  ]},
+  { key:'q4', text:'たんきゅうで、だれの <ruby>役<rt>やく</rt></ruby>に 立ちたい？', opts:[
+    {id:'F', emoji:'👨‍👩‍👧', label:'かぞくや<br>友だち', short:'かぞくや 友だち'},
+    {id:'T', emoji:'🏘️', label:'町の<br>人たち', short:'町の 人たち'},
+    {id:'K', emoji:'🧒', label:'小さい子や<br>下の 学年の 子', short:'小さい子や 下の 学年の 子'},
+    {id:'N', emoji:'🌍', label:'生きものや<br>みらいの人', short:'生きものや みらいの人'},
+  ]},
+];
+// しらべる たいしょう(Q1 × Q2)。文の おわりは Q1・Q4 から 組み立てる
+const TF_MATRIX = {
+  A1:["<ruby>近所<rt>きんじょ</rt></ruby>の<ruby>川<rt>かわ</rt></ruby>や公園に いる生きもの","<ruby>冬<rt>ふゆ</rt></ruby>みんする<ruby>虫<rt>むし</rt></ruby>の ひみつ"],
+  A2:["町にすむ ノラ<ruby>猫<rt>ねこ</rt></ruby>の くらし","学校のまわりの 生きものマップ"],
+  A3:["<ruby>絶滅<rt>ぜつめつ</rt></ruby>しそうな 生きものの くらし","生きものと ペットロボットの ちがい"],
+  A4:["<ruby>物語<rt>ものがたり</rt></ruby>に出てくる 生きものの ひみつ","生きものが <ruby>主人公<rt>しゅじんこう</rt></ruby>の 絵本"],
+  B1:["<ruby>自然<rt>しぜん</rt></ruby>に やさしい <ruby>道具<rt>どうぐ</rt></ruby>","<ruby>植物<rt>しょくぶつ</rt></ruby>を そだてる べんりな<ruby>道具<rt>どうぐ</rt></ruby>"],
+  B2:["町の <ruby>困<rt>こま</rt></ruby>りごとを <ruby>解決<rt>かいけつ</rt></ruby>する <ruby>道具<rt>どうぐ</rt></ruby>","<ruby>商店街<rt>しょうてんがい</rt></ruby>で <ruby>役立<rt>やくだ</rt></ruby>つ アイデアグッズ"],
+  B3:["<ruby>未来<rt>みらい</rt></ruby>の <ruby>乗<rt>の</rt></ruby>り<ruby>物<rt>もの</rt></ruby>の アイデア","AIロボットの おもちゃ"],
+  B4:["<ruby>物語<rt>ものがたり</rt></ruby>の<ruby>世界<rt>せかい</rt></ruby>に 出てくる <ruby>道具<rt>どうぐ</rt></ruby>","オリジナルの ボードゲーム"],
+  C1:["雲の形と 天気の<ruby>関係<rt>かんけい</rt></ruby>","<ruby>紅葉<rt>こうよう</rt></ruby>が 色づく しくみ"],
+  C2:["町の名前の <ruby>由来<rt>ゆらい</rt></ruby>","<ruby>商店街<rt>しょうてんがい</rt></ruby>の <ruby>値段<rt>ねだん</rt></ruby>の ひみつ"],
+  C3:["AIが 考える しくみ","<ruby>宇宙<rt>うちゅう</rt></ruby>に のこる なぞ"],
+  C4:["<ruby>昔話<rt>むかしばなし</rt></ruby>に かくれた なぞ","<ruby>物語<rt>ものがたり</rt></ruby>の <ruby>伏線<rt>ふくせん</rt></ruby>の しくみ"],
+  D1:["生きものの <ruby>動<rt>うご</rt></ruby>き方から 考える スポーツ","<ruby>自然<rt>しぜん</rt></ruby>の中で できる <ruby>運動<rt>うんどう</rt></ruby>"],
+  D2:["町の <ruby>運動<rt>うんどう</rt></ruby>しせつ マップ","地いきの スポーツ大会の <ruby>歴史<rt>れきし</rt></ruby>"],
+  D3:["<ruby>未来<rt>みらい</rt></ruby>の スポーツの すがた","スポーツと AIの <ruby>関<rt>かか</rt></ruby>わり"],
+  D4:["スポーツ<ruby>選手<rt>せんしゅ</rt></ruby>の <ruby>物語<rt>ものがたり</rt></ruby>","<ruby>運動会<rt>うんどうかい</rt></ruby>を <ruby>盛<rt>も</rt></ruby>り上げる アイデア"],
+};
+const TF_VERBS = {
+  A:{mid:'しらべて', end:'<ruby>伝<rt>つた</rt></ruby>えよう'},
+  B:{mid:'作って', end:'とどけよう'},
+  C:{mid:'とき明かして', end:'<ruby>伝<rt>つた</rt></ruby>えよう'},
+  D:{mid:'考えて', end:'楽しんでもらおう'},
+};
+const TF_THIRD = {
+  A:(who,m)=>`${who}の ために、${m}、いきものの ひみつを さがしてみよう`,
+  B:(who,m)=>`${who}の ために、${m}、自分だけの どうぐを 考えてみよう`,
+  C:(who,m)=>`${who}の ために、${m}、気になる ふしぎを とき明かそう`,
+  D:(who,m)=>`${who}の ために、${m}、からだを <ruby>使<rt>つか</rt></ruby>った ぎもんを しらべてみよう`,
+};
+let tfStep = null; // null = とじている / 0〜3 = しつもん / 4 = こうほ
+let tfAnswers = {};
+// テーマは ふつうの 文で ほぞんする(ふりがなの タグを はずす)
+function stripRuby(html){
+  return String(html).replace(/<rt>[\s\S]*?<\/rt>/g,'').replace(/<\/?ruby>/g,'').replace(/<br>/g,'');
+}
+function tfBuildThemes(){
+  const a = tfAnswers;
+  const pair = TF_MATRIX[a.q1 + a.q2] || TF_MATRIX.A1;
+  const method = TF_QUESTIONS[2].opts.find(o=>o.id===a.q3).method;
+  const who = TF_QUESTIONS[3].opts.find(o=>o.id===a.q4);
+  const verbs = TF_VERBS[a.q1];
+  // どの テーマにも「だれの 役に 立つか」を 入れる。生きもの・みらいの人には「伝える」が 合わないので 結びを かえる
+  const tail = who.id==='N' ? `${who.short}の ために、やくだてよう` : `${who.short}に ${verbs.end}`;
+  return { who, themes:[
+    `${pair[0]}を ${verbs.mid}、${tail}`,
+    `${pair[1]}を ${verbs.mid}、${tail}`,
+    TF_THIRD[a.q1](who.short, method),
+  ]};
+}
+// カードが 見えていない ときだけ うごかす(タップの たびに 画面が ずれると、おしまちがいが ふえるため)
+function tfScrollIntoView(){
+  const el = document.getElementById('tf-card');
+  if(!el) return;
+  const top = el.getBoundingClientRect().top;
+  if(top < 80 || top > window.innerHeight * 0.5) el.scrollIntoView({behavior:'smooth', block:'start'});
+}
+function startThemeFinder(){ tfStep = 0; tfAnswers = {}; render(); tfScrollIntoView(); }
+function tfAnswer(id){ tfAnswers[TF_QUESTIONS[tfStep].key] = id; tfStep++; render(); tfScrollIntoView(); }
+function tfBack(){ if(tfStep>0){ tfStep--; render(); tfScrollIntoView(); } }
+function tfCancel(){ tfStep = null; tfAnswers = {}; render(); }
+async function tfPick(i){
+  const t = stripRuby(tfBuildThemes().themes[i]).trim();
+  if(!t) return;
+  pushUndo('テーマを えらんだこと');
+  theme = t;
+  tfStep = null; tfAnswers = {};
+  await saveData();
+  render();
+  window.scrollTo({top:0, behavior:'smooth'});
+  showToast('🎯 テーマが きまったよ', true);
+}
+function themeFinderHTML(){
+  if(tfStep===null){
+    return `<section class="tf-card" id="tf-card"><div class="lbl">🤖 テーマを さがす</div>
+      <div class="desc">4つの しつもんに こたえると、テーマの こうほを 3つ だすよ。</div>
+      <div class="pl-actions"><button class="pl-btn ghost" style="flex:1" onclick="startThemeFinder()">🤖 テーマを さがす</button></div>
+    </section>`;
+  }
+  const n = Math.min(tfStep+1, 4);
+  const pct = Math.round(tfStep/4*100);
+  let html = `<section class="tf-card" id="tf-card"><div class="lbl">🤖 テーマを さがす</div>
+    <div class="pl-progress" style="margin:8px 0 6px;"><div class="bar"><i style="width:${pct}%"></i></div><span>${tfStep<4 ? `しつもん <b>${n}</b> / 4` : 'こうほが できたよ'}</span></div>`;
+  if(tfStep<4){
+    const q = TF_QUESTIONS[tfStep];
+    html += `<div class="tf-q">${q.text}</div><div class="tf-opts">`;
+    q.opts.forEach(o=>{
+      html += `<button class="tf-opt" onclick="tfAnswer('${o.id}')"><span class="e">${o.emoji}</span><span>${o.label}</span></button>`;
+    });
+    html += `</div>`;
+  } else {
+    const { who, themes } = tfBuildThemes();
+    html += `<div class="tf-q">どれも「${who.short}」の <ruby>役<rt>やく</rt></ruby>に 立つ テーマだよ。<br>いいなと 思うものを タップしてね。</div><div class="tf-themes">`;
+    const icons = ['🔎','🗺️','💫'];
+    themes.forEach((t,i)=>{
+      html += `<button class="tf-theme" onclick="tfPick(${i})"><span class="e">${icons[i]}</span><span>${t}</span></button>`;
+    });
+    html += `</div>`;
+  }
+  html += `<div class="tf-foot">`;
+  if(tfStep>0) html += `<button class="pl-btn ghost" onclick="tfBack()">← ひとつ もどる</button>`;
+  html += `<button class="pl-btn ghost" onclick="tfCancel()">やめる</button></div></section>`;
+  return html;
+}
+/* ---- 🎯きめる タブ(ゴール・テーマさがし・けいかくづくりの 入り口) ---- */
 function renderDecideView(){
   const hasAny = PHASES_META.some(p=>plan[p.id].tasks.length);
   let html = themeCardHTML();
+  html += themeFinderHTML();
   html += `<section class="pl-next"><div class="lbl">🧭 けいかくを 作る</div>
     <div class="where">ゴールに むかって、しらべることと ステップを きめよう。ゴールには「だれの <ruby>役<rt>やく</rt></ruby>に <ruby>立<rt>た</rt></ruby>つか」を 入れてね。</div>
     <div class="pl-actions"><button class="pl-btn primary" onclick="startWizard()">🧭 ゴールから けいかくを 作る</button></div>`;
