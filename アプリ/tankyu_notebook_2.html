@@ -497,6 +497,26 @@
   .tf-foot{ display:flex; gap:10px; margin-top:14px; }
   .tf-foot .pl-btn{ flex:1; min-height:var(--tap-min); }
   @media (max-width:420px){ .tf-opts{ grid-template-columns:1fr; } }
+  /* ==== ▶ はっぴょうモード(大きな 画面で 1まいずつ) ==== */
+  .show{ position:fixed; inset:0; z-index:200; background:var(--paper); overflow:auto; }
+  .show-in{ min-height:100%; max-width:1000px; margin:0 auto; display:flex; flex-direction:column; gap:12px; padding:16px; box-sizing:border-box; }
+  .show-slide{ flex:1; display:flex; flex-direction:column; justify-content:center; gap:16px; background:#fff; border:2px solid var(--line); border-radius:var(--radius-lg); padding:28px; min-height:60vh; }
+  .show-kicker{ font-size:clamp(16px,2.2vw,20px); font-weight:800; color:var(--sky-ink); }
+  .show-big{ font-size:clamp(28px,5vw,48px); font-weight:900; line-height:1.45; color:var(--forest-deep); word-break:break-word; }
+  .show-text{ font-size:clamp(20px,3vw,30px); font-weight:700; line-height:1.7; color:var(--ink); white-space:pre-wrap; word-break:break-word; }
+  .show-lbl{ display:block; font-size:clamp(14px,1.8vw,18px); font-weight:800; color:var(--ink-soft); margin-bottom:4px; }
+  .show-body{ display:flex; gap:24px; flex-wrap:wrap; align-items:center; }
+  .show-vis{ flex:1 1 300px; min-width:0; text-align:center; }
+  .show-vis img{ max-width:100%; max-height:55vh; width:auto; border-radius:var(--radius-md); }
+  .show-vis svg{ width:100%; max-height:55vh; }
+  .show-vis .quote-block{ font-size:clamp(16px,2.2vw,22px); text-align:left; }
+  .show-vis .cite-line{ text-align:left; }
+  .show-body .show-text{ flex:1 1 280px; min-width:0; }
+  .show-bar{ display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; }
+  .show-bar .pl-btn{ min-width:120px; }
+  .show-bar .pl-btn:disabled{ opacity:.4; cursor:default; }
+  .show-count{ font-size:var(--t-body); font-weight:800; color:var(--ink); min-width:64px; text-align:center; }
+  @media print{ .show{ display:none !important; } }
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -2021,9 +2041,89 @@ function downloadDraft(){
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
+/* ---- ▶ はっぴょうモード(タイトル → はじめ → きろく 1つずつ → おわり を 大きな 画面で 1まいずつ。データは かえない) ---- */
+let showSlides = [];
+let showIdx = 0;
+function showVisualHTML(a){
+  if(!a) return '';
+  if(a.type==='graph') return `${a.title?`<div class="chart-title">${esc(a.title)}</div>`:''}${buildChartSVG(a.chartType||'bar', a.graphData, a.unit)}`;
+  if(a.type==='venn') return buildVennSVG(a.labelA, a.labelB, a.onlyA, a.onlyB, a.both);
+  if(a.type==='web') return `${a.text?`<div class="quote-block">${esc(a.text)}</div>`:''}${a.dataUrl?`<img src="${a.dataUrl}" alt="">`:''}<div class="cite-line">🔗 しゅってん: ${a.source?esc(a.source):'(まだ 書いてないよ)'}</div>`;
+  return a.dataUrl ? `<img src="${a.dataUrl}" alt="">` : '';
+}
+function buildShowSlides(){
+  const d = draft || buildDraft(); // 下書きが まだ なくても、きろくから 文を 作る
+  const slides = [];
+  slides.push(`<div class="show-kicker">わたしの たんきゅう</div><div class="show-big">${esc(theme)}</div>`);
+  if(d.intro && d.intro.trim()) slides.push(`<div class="show-kicker">🚩 はじめ</div><div class="show-text">${esc(d.intro)}</div>`);
+  const sorted = [...entries].sort((a,b)=>a.date.localeCompare(b.date));
+  sorted.forEach((e,i)=>{
+    const vis = showVisualHTML((e.attachments||[])[0]);
+    const txt = e.learned ? `<span class="show-lbl">💡 わかったこと</span>${esc(e.learned)}`
+              : e.searched ? `<span class="show-lbl">🔎 しらべたこと</span>${esc(e.searched)}` : '';
+    if(!vis && !txt) return;
+    slides.push(`<div class="show-kicker">📅 ${i+1}かいめ の たんけん</div><div class="show-body">${vis?`<div class="show-vis">${vis}</div>`:''}${txt?`<div class="show-text">${txt}</div>`:''}</div>`);
+  });
+  if(d.outro && d.outro.trim()) slides.push(`<div class="show-kicker">🎯 おわり</div><div class="show-text">${esc(d.outro)}</div>`);
+  return slides;
+}
+function drawShow(){
+  const el = document.getElementById('show');
+  if(!el) return;
+  const last = showSlides.length-1;
+  el.innerHTML = `<div class="show-in">
+    <div class="show-slide" aria-live="polite">${showSlides[showIdx]}</div>
+    <div class="show-bar">
+      <button class="pl-btn ghost" onclick="showMove(-1)" ${showIdx===0?'disabled':''}>← まえ</button>
+      <span class="show-count">${showIdx+1} / ${showSlides.length}</span>
+      <button class="pl-btn primary" style="flex:0 0 auto" onclick="showMove(1)" ${showIdx===last?'disabled':''}>つぎ →</button>
+      <button class="pl-btn ghost" onclick="closeShow()">✕ とじる</button>
+    </div>
+  </div>`;
+  el.scrollTop = 0;
+}
+function showMove(n){
+  const i = showIdx + n;
+  if(i<0 || i>=showSlides.length) return;
+  showIdx = i; drawShow();
+}
+function showKey(ev){
+  if(ev.key==='ArrowRight' || ev.key==='PageDown'){ ev.preventDefault(); showMove(1); }
+  else if(ev.key==='ArrowLeft' || ev.key==='PageUp'){ ev.preventDefault(); showMove(-1); }
+  else if(ev.key==='Escape'){ closeShow(); }
+}
+let showTouchX = null;
+function openShow(){
+  showSlides = buildShowSlides();
+  showIdx = 0;
+  let el = document.getElementById('show');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'show'; el.className = 'show';
+    el.setAttribute('role','dialog'); el.setAttribute('aria-label','はっぴょうモード');
+    // タブレットでは、よこに スワイプしても めくれる
+    el.addEventListener('touchstart', ev=>{ showTouchX = ev.touches[0].clientX; }, {passive:true});
+    el.addEventListener('touchend', ev=>{
+      if(showTouchX===null) return;
+      const dx = ev.changedTouches[0].clientX - showTouchX;
+      showTouchX = null;
+      if(Math.abs(dx) > 60) showMove(dx<0 ? 1 : -1);
+    });
+    document.body.appendChild(el);
+  }
+  document.addEventListener('keydown', showKey);
+  document.body.style.overflow = 'hidden';
+  drawShow();
+}
+function closeShow(){
+  document.getElementById('show')?.remove();
+  document.removeEventListener('keydown', showKey);
+  document.body.style.overflow = '';
+}
 /* ---- はっぴょうの 下書き ---- */
 function draftSectionHTML(){
   let html = `<div class="section-title">📣 はっぴょうの じゅんび</div>`;
+  html += `<button class="cta" style="margin-bottom:14px;" onclick="openShow()">▶ はっぴょうモード</button>`;
   if(!draft){
     html += `<div class="empty-state">
       <div class="emoji">📣</div>
