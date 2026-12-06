@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>しこうツール：クラゲチャート（モック）</title>
+<!--
+  思考ツール「クラゲチャート」の 試作（モック）。2026-12-06
+  ながれ：① しる（うごく せつめい・やく1分）→ ② れんしゅう（カードを タップ）→ ③ マイ探究で つかう
+  もとの 資料：授業資料「9，思考ツールを使おう.pptx」の クラゲチャートの ページ
+  ※ モックなので、ほぞんは しない（ページを よみなおすと もとに もどる）
+  ※ 色・文字の 大きさは デザインシステム「My たんきゅう」の tokens と 同じ
+-->
+<style>
+  :root{
+    --paper:#FBF3E2; --paper-deep:#F3E7CE; --ink:#2B2118; --ink-soft:#6B5B4A; --line:#E4D5B8;
+    --forest:#1F5D50; --forest-deep:#164A40; --sky:#3E8FB0; --sky-ink:#2A6E8B;
+    --sun:#F4A93B; --sun-ink:#8A5A00; --coral:#D4451D; --coral-deep:#B03B1A;
+    --tint-warm:#FDEFD9; --tint-green:#E4F2ED; --tint-blue:#E4EEF4; --coral-tint:#FBE4DC;
+    --t-title:24px; --t-lead:22px; --t-head:18px; --t-body:16px; --t-meta:13px;
+    --radius-sm:8px; --radius-md:12px; --radius-lg:18px; --radius-pill:999px; --tap-min:44px;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{ background:var(--paper); font-family:'M PLUS Rounded 1c','Zen Maru Gothic','Hiragino Maru Gothic ProN','Meiryo',sans-serif; color:var(--ink); }
+  ruby rt{ font-size:.6em; color:var(--ink-soft); }
+  button{ font-family:inherit; }
+  button:focus-visible, input:focus-visible{ outline:3px solid var(--forest-deep); outline-offset:2px; }
+  #app{ max-width:760px; margin:0 auto; padding:16px 14px 80px; }
+
+  .top{ display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .top h1{ font-size:var(--t-head); margin:0; color:var(--forest-deep); }
+  .top .tag{ font-size:var(--t-meta); font-weight:800; color:var(--sky-ink); background:var(--tint-blue); border-radius:var(--radius-pill); padding:4px 10px; }
+
+  /* 3つの ステップ */
+  .steps{ display:flex; gap:6px; background:var(--paper-deep); border-radius:var(--radius-md); padding:4px; margin-bottom:16px; }
+  .steps button{ flex:1; min-height:var(--tap-min); white-space:nowrap; padding:0 4px; border:none; background:none; border-radius:var(--radius-md); font-size:var(--t-body); font-weight:800; color:var(--ink-soft); cursor:pointer; }
+  .steps button.on{ background:#fff; color:var(--forest-deep); box-shadow:0 2px 6px rgba(43,33,24,.08); }
+  .steps .n{ display:inline-flex; width:22px; height:22px; border-radius:50%; background:var(--line); color:var(--ink); font-size:var(--t-meta); align-items:center; justify-content:center; margin-right:4px; }
+  .steps button.on .n{ background:var(--forest); color:#fff; }
+  .steps button.done .n{ background:var(--forest); color:#fff; }
+
+  .card{ background:#fff; border:2px solid var(--line); border-radius:var(--radius-lg); padding:18px; margin-bottom:16px; }
+  .lbl{ font-size:var(--t-meta); font-weight:800; color:var(--sky-ink); margin-bottom:4px; }
+  .q{ font-size:var(--t-head); font-weight:800; line-height:1.5; color:var(--forest-deep); margin:0 0 12px; }
+  .hint{ font-size:var(--t-meta); font-weight:600; color:var(--ink-soft); line-height:1.6; }
+
+  .btn{ min-height:52px; padding:0 20px; border-radius:var(--radius-pill); font-size:var(--t-body); font-weight:800; cursor:pointer; }
+  .btn.primary{ background:var(--coral); color:#fff; border:none; box-shadow:0 5px 0 var(--coral-deep); }
+  .btn.primary:active{ transform:translateY(3px); box-shadow:0 2px 0 var(--coral-deep); }
+  .btn.ghost{ background:#fff; color:var(--forest-deep); border:2px solid var(--forest); }
+  .btn:disabled{ opacity:.45; cursor:default; }
+  .row{ display:flex; gap:10px; flex-wrap:wrap; }
+  .row .btn{ flex:1 1 140px; }
+
+  /* ===== クラゲ ===== */
+  .jelly{ position:relative; padding:6px 0 4px; }
+  .j-head{ position:relative; margin:0 auto; width:min(86%, 460px); min-height:110px; display:flex; align-items:center; justify-content:center; text-align:center;
+    padding:22px 26px 18px; background:var(--tint-blue); border:3px solid var(--sky); border-radius:50% 50% 22px 22px / 70% 70% 22px 22px;
+    font-size:var(--t-head); font-weight:800; line-height:1.5; color:var(--ink); transition:background .3s, box-shadow .3s; }
+  .j-head.empty{ color:var(--ink-soft); font-weight:600; font-size:var(--t-body); }
+  .j-head.hl, .j-leg.hl{ box-shadow:0 0 0 5px rgba(244,169,59,.55); }
+  .j-eyes{ position:absolute; bottom:10px; left:50%; transform:translateX(-50%); font-size:12px; letter-spacing:22px; color:var(--sky); opacity:.6; pointer-events:none; }
+  .j-lines{ display:block; width:100%; height:56px; }
+  .j-lines path{ fill:none; stroke:var(--sky); stroke-width:3; stroke-linecap:round; stroke-dasharray:6 7; vector-effect:non-scaling-stroke; }
+  .j-lines.down path{ animation:flow 1.2s linear infinite; }
+  .j-lines.up path{ animation:flow 1.2s linear infinite reverse; }
+  @keyframes flow{ to{ stroke-dashoffset:-26; } }
+  .j-legs{ display:grid; gap:8px; }
+  .j-leg{ position:relative; min-height:78px; display:flex; align-items:center; justify-content:center; text-align:center; padding:10px 8px;
+    background:var(--tint-warm); border:3px solid var(--sun); border-radius:28px; font-size:var(--t-body); font-weight:700; line-height:1.45; word-break:break-word; transition:box-shadow .3s; }
+  .j-leg.empty{ background:#fff; border-style:dashed; color:var(--ink-soft); font-weight:600; font-size:var(--t-meta); }
+  button.j-leg{ font-family:inherit; color:var(--ink); cursor:pointer; width:100%; }
+  .j-dir{ text-align:center; margin-top:8px; font-size:var(--t-meta); font-weight:800; color:var(--sky-ink); }
+  .pop{ animation:pop .45s ease-out; }
+  @keyframes pop{ 0%{ transform:scale(.6); opacity:0; } 70%{ transform:scale(1.06); opacity:1; } 100%{ transform:scale(1); } }
+  @media (prefers-reduced-motion:reduce){ .pop{ animation:none; } .j-lines path{ animation:none !important; } }
+
+  /* ===== ① しる(うごく せつめい) ===== */
+  .player{ background:#fff; border:2px solid var(--line); border-radius:var(--radius-lg); overflow:hidden; margin-bottom:16px; }
+  .stage{ padding:16px 16px 6px; min-height:360px; }
+  .caption{ background:var(--forest-deep); color:#fff; font-size:var(--t-head); font-weight:700; line-height:1.6; padding:14px 18px; min-height:84px; }
+  .controls{ display:flex; align-items:center; gap:10px; padding:10px 14px; background:var(--paper-deep); flex-wrap:wrap; }
+  .controls .play{ min-width:120px; }
+  .bar{ flex:1 1 160px; height:10px; border-radius:var(--radius-pill); background:#fff; overflow:hidden; cursor:pointer; position:relative; }
+  .bar i{ display:block; height:100%; background:var(--forest); width:0; }
+  .time{ font-size:var(--t-meta); font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums; min-width:76px; text-align:center; }
+  .toggle{ min-height:var(--tap-min); padding:0 14px; border-radius:var(--radius-pill); border:2px solid var(--forest); background:#fff; color:var(--forest-deep); font-size:var(--t-meta); font-weight:800; cursor:pointer; }
+  .toggle[aria-pressed="true"]{ background:var(--forest); color:#fff; }
+  .when{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; }
+  .when div{ background:var(--tint-green); border-radius:var(--radius-md); padding:12px 14px; font-size:var(--t-body); font-weight:700; line-height:1.55; }
+  .when b{ display:block; font-size:var(--t-meta); color:var(--forest-deep); margin-bottom:4px; }
+
+  /* ===== ② れんしゅう ===== */
+  .cards{ display:flex; flex-wrap:wrap; gap:10px; margin-top:6px; }
+  .chip{ min-height:var(--tap-min); padding:8px 16px; border-radius:var(--radius-pill); border:2px solid var(--sun); background:var(--tint-warm); font-size:var(--t-body); font-weight:700; color:var(--ink); cursor:pointer; text-align:left; line-height:1.4; }
+  .chip.used{ opacity:.35; border-style:dashed; cursor:default; }
+  .chip.sky{ border-color:var(--sky); background:var(--tint-blue); }
+  .feedback{ border-radius:var(--radius-md); padding:12px 14px; font-size:var(--t-body); font-weight:700; line-height:1.6; margin-top:12px; }
+  .feedback.ok{ background:var(--tint-green); color:var(--forest-deep); }
+  .feedback.try{ background:var(--coral-tint); color:var(--coral-deep); }
+
+  /* ===== ③ つかう ===== */
+  .field{ display:flex; gap:8px; align-items:center; margin-bottom:8px; }
+  .field input{ flex:1; min-width:0; min-height:var(--tap-min); font-family:inherit; font-size:var(--t-body); font-weight:600; border:2px solid var(--line); border-radius:var(--radius-md); padding:8px 12px; }
+  .field input.head{ border-color:var(--sky); }
+  .field input.leg{ border-color:var(--sun); }
+  .field .num{ flex-shrink:0; width:28px; height:28px; border-radius:50%; background:var(--sun); color:var(--ink); font-size:var(--t-meta); font-weight:900; display:flex; align-items:center; justify-content:center; }
+  .x{ flex-shrink:0; width:var(--tap-min); height:var(--tap-min); border-radius:var(--radius-md); border:2px solid var(--line); background:#fff; font-size:var(--t-body); cursor:pointer; color:var(--ink-soft); }
+  .confirm{ display:flex; gap:8px; align-items:center; background:var(--coral-tint); border-radius:var(--radius-md); padding:6px 10px; margin:-2px 0 8px 36px; font-size:var(--t-body); font-weight:800; color:var(--coral-deep); }
+  .confirm button{ min-height:var(--tap-min); padding:0 14px; border-radius:var(--radius-pill); font-size:var(--t-meta); font-weight:800; cursor:pointer; border:2px solid var(--coral); background:#fff; color:var(--coral-deep); }
+  .confirm button.yes{ background:var(--coral); color:#fff; }
+  .add-leg{ width:100%; min-height:var(--tap-min); border:2px dashed var(--line); background:none; border-radius:var(--radius-md); font-size:var(--t-body); font-weight:800; color:var(--ink-soft); cursor:pointer; margin:2px 0 12px; }
+  .sub{ font-size:var(--t-body); font-weight:800; color:var(--forest-deep); margin:14px 0 6px; }
+  .saved{ border:3px solid var(--forest); }
+
+  .toast{ position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:var(--forest-deep); color:#fff; padding:12px 20px; border-radius:var(--radius-pill); font-size:var(--t-body); font-weight:800; box-shadow:0 8px 20px rgba(0,0,0,.2); max-width:92vw; text-align:center; }
+  .memo{ font-size:var(--t-meta); color:var(--ink-soft); line-height:1.7; margin-top:24px; }
+  .memo summary{ font-weight:800; cursor:pointer; min-height:var(--tap-min); display:flex; align-items:center; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast" hidden></div>
+<script>
+/* ============================================================
+   クラゲチャート モック
+   1. データ(せつめいの シーン・れんしゅうの カード・マイ探究の 見本)
+   2. クラゲの 絵(3つの 画面で 同じ ものを つかう)
+   3. ① しる  4. ② れんしゅう  5. ③ マイ探究で つかう
+   ============================================================ */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- 1. データ ---------- */
+// うごく せつめい(ぜんぶで 60びょう)。say = よみあげる 文(ふりがなの ない 文)
+const SCENES = [
+  { sec:8,  cap:'クラゲチャートは、りゆうを 考えたり、にている ところを 見つけたり する ときに つかう ツールだよ。',
+    head:'', legs:['','',''], dir:'down', hl:null },
+  { sec:10, cap:'まず、クラゲの あたまに、考えたい ことを 書くよ。',
+    head:'なぜ 朝ごはんを 食べると いいの？', legs:['','',''], dir:'down', hl:'head' },
+  { sec:14, cap:'つぎに、あしの 先の まるに、りゆうを 1つずつ 書くよ。',
+    head:'なぜ 朝ごはんを 食べると いいの？', legs:['からだが 目を さます','おなかが すかない','べんきょうに しゅうちゅう できる'], dir:'down', hl:'legs', stagger:true },
+  { sec:10, cap:'あしは ふやしても いいよ。りゆうが たくさん 見つかると、考えが ふかく なるね。',
+    head:'なぜ 朝ごはんを 食べると いいの？', legs:['からだが 目を さます','おなかが すかない','べんきょうに しゅうちゅう できる','げんきに あそべる'], dir:'down', hl:'leg3' },
+  { sec:12, cap:'ぎゃくに、あしに 書いた ことを 見て、あたまに まとめる つかい方も あるよ。',
+    head:'朝ごはんは 1日の パワーの もと！', legs:['からだが 目を さます','おなかが すかない','べんきょうに しゅうちゅう できる','げんきに あそべる'], dir:'up', hl:'head' },
+  { sec:6,  cap:'さあ、れんしゅうで ためして みよう！',
+    head:'朝ごはんは 1日の パワーの もと！', legs:['からだが 目を さます','おなかが すかない','べんきょうに しゅうちゅう できる','げんきに あそべる'], dir:'up', hl:null },
+];
+const TOTAL = SCENES.reduce((n,s)=>n+s.sec, 0);
+
+// れんしゅう。ok:false は「なぜ?」の りゆうに なっていない カード
+const PRACTICE_Q = 'なぜ <ruby>給食<rt>きゅうしょく</rt></ruby>を のこさず 食べると いいの？';
+const PRACTICE_CARDS = [
+  { t:'からだが じょうぶに なる', ok:true },
+  { t:'あした 雨が ふる', ok:false, why:'お天気の ことで、きゅうしょくの りゆうでは ないね' },
+  { t:'作って くれた 人が うれしい', ok:true },
+  { t:'食べものが むだに ならない', ok:true },
+  { t:'きゅうしょくの メニューは 20しゅるい', ok:false, why:'メニューの かずは、のこさない りゆうに なって いるかな' },
+  { t:'ごみが へって、ちきゅうに やさしい', ok:true },
+];
+
+// マイ探究の 見本(本番では、じぶんの テーマ・きろくから 出す)
+const SAMPLE = {
+  theme:'しょうてんがいの ねだんの ひみつを しらべて、町の 人たちに つたえよう',
+  questions:['なぜ お店に よって ねだんが ちがうの？','えきに 近いと やちんが 高いのは なぜ？'],
+  learned:['しいれの ねだんが ちがう','やちんが かんけいしている','ばしょに よって やちんが ちがう','同じ ジュースでも ねだんが ちがった'],
+};
+
+/* ---------- 状態 ---------- */
+let step = 'learn'; // learn | practice | use
+let doneSteps = new Set();
+// ① しる
+let t = 0, playing = false, timer = null, speak = false, lastScene = -1;
+// ② れんしゅう
+let pLegs = [null,null,null]; // カードの ばんごう
+let pFeedback = null;
+// ③ つかう
+let uHead = '', uLegs = ['','',''], uConfirm = null, uSaved = false;
+
+/* ---------- 2. クラゲの 絵 ---------- */
+// legs: [{html, empty, cls, onclick}]
+function jellyHTML(o){
+  const n = o.legs.length;
+  const paths = o.legs.map((_,i)=>{
+    const x = (i+0.5)/n*100;
+    return `<path d="M50 0 C 50 22, ${x} 18, ${x} 40"/>`;
+  }).join('');
+  const legs = o.legs.map((l,i)=>{
+    const cls = `j-leg ${l.empty?'empty':''} ${l.cls||''}`;
+    return l.onclick
+      ? `<button class="${cls}" onclick="${l.onclick}" aria-label="あし ${i+1}">${l.html}</button>`
+      : `<div class="${cls}">${l.html}</div>`;
+  }).join('');
+  return `<div class="jelly">
+    <div class="j-head ${o.headEmpty?'empty':''} ${o.headCls||''}">${o.head}<span class="j-eyes">● ●</span></div>
+    <svg class="j-lines ${o.dir||''}" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">${paths}</svg>
+    <div class="j-legs" style="grid-template-columns:repeat(${n}, minmax(0,1fr))">${legs}</div>
+    ${o.dirLabel ? `<div class="j-dir">${o.dirLabel}</div>` : ''}
+  </div>`;
+}
+
+/* ---------- 画面ぜんたい ---------- */
+function render(){
+  const app = document.getElementById('app');
+  const st = (id, n, label) => `<button class="${step===id?'on':''} ${doneSteps.has(id)?'done':''}" onclick="go('${id}')"><span class="n">${doneSteps.has(id)&&step!==id?'✓':n}</span>${label}</button>`;
+  let html = `<div class="top"><h1>🪼 クラゲチャート</h1><span class="tag">しこうツール</span></div>
+    <nav class="steps">${st('learn',1,'しる')}${st('practice',2,'れんしゅう')}${st('use',3,'つかう')}</nav>`;
+  if(step==='learn') html += learnHTML();
+  else if(step==='practice') html += practiceHTML();
+  else html += useHTML();
+  html += `<details class="memo"><summary>せんせい<ruby>用<rt>よう</rt></ruby>メモ(このモックで ためせること)</summary>
+    <ol>
+      <li>① しる：やく1分の うごく せつめい。字幕は いつも 出る。「🔊 よみあげ」で 声も 出る(端末に 日本語の 声が ある とき)。バーを タップすると その ばしょへ。</li>
+      <li>② れんしゅう：カードを タップすると、あいている あしに 入る。入った あしを タップすると もどる。りゆうに ならない カードが 2まい まざっている。</li>
+      <li>③ つかう：じぶんの テーマで 書く。下の 見本(じぶんの「ふしぎ」「わかったこと」)を タップしても 入る。本番では「きろくに つける」で きろくの 添付に なる(モックでは ほぞんしない)。</li>
+      <li>もとの 資料：授業資料「思考ツールを使おう」(R7 探究コーディネーター)の クラゲチャート。</li>
+    </ol></details>`;
+  app.innerHTML = html;
+  if(step==='learn') drawScene(true);
+}
+function go(id){
+  if(id!=='learn') pause();
+  step = id; render(); window.scrollTo({top:0, behavior:'smooth'});
+}
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.hidden = false;
+  clearTimeout(window.__toastT); window.__toastT = setTimeout(()=>{ el.hidden = true; }, 2600);
+}
+
+/* ---------- 3. ① しる ---------- */
+function learnHTML(){
+  return `<div class="player">
+      <div class="stage" id="stage"></div>
+      <div class="caption" id="caption" aria-live="polite"></div>
+      <div class="controls">
+        <button class="btn primary play" id="play-btn" onclick="togglePlay()">▶ さいせい</button>
+        <div class="bar" id="bar" onclick="seek(event)" role="slider" aria-label="さいせいの ばしょ" aria-valuemin="0" aria-valuemax="${TOTAL}"><i id="bar-i"></i></div>
+        <span class="time" id="time">0:00 / 1:00</span>
+        <button class="toggle" id="speak-btn" aria-pressed="${speak}" onclick="toggleSpeak()">🔊 よみあげ</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lbl">📌 こんな ときに つかおう</div>
+      <div class="when">
+        <div><b>りゆうを 考える</b>「なぜ？」の こたえを いくつも 見つけたい とき</div>
+        <div><b>にている ところを 見つける</b>しらべた ことを 見て、まとめを 考えたい とき</div>
+      </div>
+    </div>
+    <div class="row"><button class="btn primary" onclick="finishLearn()">✏️ れんしゅう してみる</button></div>`;
+}
+function sceneAt(sec){
+  let acc = 0;
+  for(let i=0;i<SCENES.length;i++){ if(sec < acc + SCENES[i].sec) return {i, local:sec-acc}; acc += SCENES[i].sec; }
+  return {i:SCENES.length-1, local:SCENES[SCENES.length-1].sec};
+}
+function drawScene(force){
+  const stage = document.getElementById('stage');
+  if(!stage) return;
+  const {i, local} = sceneAt(t);
+  const s = SCENES[i];
+  const changed = i!==lastScene;
+  // あしを 1つずつ 出す シーンは、時間で ふやす
+  const shown = s.stagger ? Math.min(s.legs.length, Math.floor(local/3.5)+1) : s.legs.length;
+  const key = i+':'+shown;
+  if(force || stage.dataset.key!==key){
+    stage.dataset.key = key;
+    stage.innerHTML = jellyHTML({
+      head: s.head ? esc(s.head) : 'ここに 考えたい こと',
+      headEmpty: !s.head,
+      headCls: (s.hl==='head'?'hl ':'') + (changed && s.head ? 'pop' : ''),
+      dir: s.dir,
+      dirLabel: i===0 ? '' : (s.dir==='down' ? '⬇ あたま(考えたい こと) → あし(りゆう)' : '⬆ あし(見つけた こと) → あたま(まとめ)'),
+      legs: s.legs.map((txt,j)=>{
+        const vis = txt && j<shown;
+        return { html: vis ? esc(txt) : 'りゆう', empty: !vis,
+          cls: ((s.hl==='legs' && vis) || (s.hl==='leg3' && j===3) ? 'hl ' : '') + (vis && (j===shown-1) && s.stagger ? 'pop' : '') };
+      }),
+    });
+  }
+  if(changed){
+    document.getElementById('caption').textContent = s.cap;
+    if(speak && playing) say(s.cap);
+    lastScene = i;
+  }
+  const pct = Math.min(100, t/TOTAL*100);
+  document.getElementById('bar-i').style.width = pct+'%';
+  document.getElementById('time').textContent = `${fmt(t)} / ${fmt(TOTAL)}`;
+  document.getElementById('play-btn').textContent = playing ? '⏸ とめる' : (t>=TOTAL ? '↻ もういちど' : '▶ さいせい');
+}
+const fmt = sec => { const s = Math.floor(sec); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; };
+function togglePlay(){ playing ? pause() : play(); }
+function play(){
+  if(t>=TOTAL){ t = 0; lastScene = -1; }
+  playing = true;
+  lastScene = -1; // いまの シーンを もういちど よみあげる
+  clearInterval(timer);
+  timer = setInterval(()=>{
+    t += 0.1;
+    if(t>=TOTAL){ t = TOTAL; pause(); doneSteps.add('learn'); }
+    drawScene(false);
+  }, 100);
+  drawScene(false);
+}
+function pause(){
+  playing = false; clearInterval(timer);
+  if('speechSynthesis' in window) speechSynthesis.cancel();
+  if(document.getElementById('stage')) drawScene(false);
+}
+function seek(ev){
+  const r = ev.currentTarget.getBoundingClientRect();
+  t = Math.max(0, Math.min(TOTAL-0.1, (ev.clientX - r.left)/r.width*TOTAL));
+  lastScene = -1;
+  if('speechSynthesis' in window) speechSynthesis.cancel();
+  drawScene(true);
+}
+function toggleSpeak(){
+  if(!('speechSynthesis' in window)){ toast('この タブレットでは よみあげが つかえないよ'); return; }
+  speak = !speak;
+  document.getElementById('speak-btn').setAttribute('aria-pressed', speak);
+  if(!speak) speechSynthesis.cancel();
+  else if(playing) say(SCENES[sceneAt(t).i].cap);
+}
+function say(text){
+  if(!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text.replace(/[「」]/g,''));
+  u.lang = 'ja-JP'; u.rate = 0.95;
+  const v = speechSynthesis.getVoices().find(v=>v.lang && v.lang.startsWith('ja'));
+  if(v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+function finishLearn(){ doneSteps.add('learn'); go('practice'); }
+
+/* ---------- 4. ② れんしゅう ---------- */
+function practiceHTML(){
+  const used = new Set(pLegs.filter(x=>x!==null));
+  const legs = pLegs.map((ci,i)=> ci===null
+    ? { html:'りゆうを 入れよう', empty:true, onclick:`pTapLeg(${i})` }
+    : { html: esc(PRACTICE_CARDS[ci].t), onclick:`pTapLeg(${i})`, cls:'pop' });
+  let html = `<div class="card">
+    <div class="lbl">✏️ れんしゅう</div>
+    <p class="q">あたまの「なぜ？」の りゆうに なる カードを、あしに 入れよう。</p>
+    ${jellyHTML({ head: PRACTICE_Q, dir:'down', legs })}
+    <div class="hint" style="margin-top:8px;">カードを タップすると、あいている あしに 入るよ。入れた あしを タップすると もどせるよ。</div>
+  </div>
+  <div class="card">
+    <div class="lbl">🃏 カード</div>
+    <div class="cards">${PRACTICE_CARDS.map((c,i)=>`<button class="chip ${used.has(i)?'used':''}" ${used.has(i)?'disabled':''} onclick="pTapCard(${i})">${esc(c.t)}</button>`).join('')}</div>
+    <div class="row" style="margin-top:14px;">
+      <button class="btn ghost" onclick="pAddLeg()" ${pLegs.length>=5?'disabled':''}>＋ あしを ふやす</button>
+      <button class="btn primary" onclick="pCheck()">✅ できた！</button>
+    </div>
+    ${pFeedback ? `<div class="feedback ${pFeedback.ok?'ok':'try'}" aria-live="polite">${pFeedback.html}</div>` : ''}
+    ${pFeedback && pFeedback.ok ? `<div class="row" style="margin-top:12px;"><button class="btn primary" onclick="go('use')">🪼 マイ探究で つかう →</button></div>` : ''}
+  </div>`;
+  return html;
+}
+function pTapCard(ci){
+  const i = pLegs.indexOf(null);
+  if(i<0){ toast('あしが いっぱいだよ。「＋ あしを ふやす」か、あしを タップして もどしてね'); return; }
+  pLegs[i] = ci; pFeedback = null; render();
+}
+function pTapLeg(i){
+  if(pLegs[i]===null){ toast('下の カードを タップしてね'); return; }
+  pLegs[i] = null; pFeedback = null; render();
+}
+function pAddLeg(){ if(pLegs.length<5){ pLegs.push(null); pFeedback = null; render(); } }
+function pCheck(){
+  const placed = pLegs.filter(x=>x!==null);
+  const wrong = placed.map(ci=>PRACTICE_CARDS[ci]).find(c=>!c.ok);
+  if(wrong){
+    pFeedback = { ok:false, html:`🤔「${esc(wrong.t)}」は、「なぜ？」の りゆうに なって いるかな？<br>${esc(wrong.why)}。あしを タップして もどしてみよう。` };
+  } else if(placed.length < 3){
+    pFeedback = { ok:false, html:`あと ${3-placed.length}つ、りゆうを 入れて みよう。` };
+  } else {
+    pFeedback = { ok:true, html:`🎉 すごい！ りゆうが ${placed.length}つ 見つかったね。<br>りゆうが いくつも あると、はっぴょうで「なぜ」を しっかり つたえられるよ。` };
+    doneSteps.add('practice');
+  }
+  render();
+}
+
+/* ---------- 5. ③ マイ探究で つかう ---------- */
+function useHTML(){
+  const legs = uLegs.map((v,i)=>({ html: v.trim() ? esc(v) : 'りゆう', empty: !v.trim() }));
+  let html = `<div class="card">
+    <div class="lbl">🎯 いまの たんきゅうテーマ</div>
+    <div style="font-size:var(--t-body);font-weight:700;line-height:1.6;">${esc(SAMPLE.theme)}</div>
+  </div>
+  <div class="card ${uSaved?'saved':''}">
+    <div class="lbl">🪼 じぶんの クラゲチャート</div>
+    <div id="use-jelly">${jellyHTML({ head: uHead.trim()?esc(uHead):'ここに 考えたい こと', headEmpty:!uHead.trim(), dir:'down', legs })}</div>
+  </div>
+  <div class="card">
+    <div class="sub">① あたま：考えたい こと(なぜ？)</div>
+    <div class="field"><input class="head" id="u-head" value="${esc(uHead)}" placeholder="れい：なぜ ○○ なの？" oninput="uInput()"></div>
+    <div class="cards">${SAMPLE.questions.map(q=>`<button class="chip sky" onclick="uSetHead('${esc(q)}')">＋ ${esc(q)}</button>`).join('')}</div>
+    <div class="hint" style="margin-top:6px;">⬆ じぶんの きろくの「ふしぎに 思ったこと」から えらべるよ</div>
+
+    <div class="sub">② あし：りゆう</div>`;
+  uLegs.forEach((v,i)=>{
+    html += `<div class="field"><span class="num">${i+1}</span><input class="leg" id="u-leg-${i}" value="${esc(v)}" placeholder="みじかい ことばで" oninput="uInput()">
+      <button class="x" onclick="uAskRemove(${i})" aria-label="あし ${i+1} を けす" ${uLegs.length<=2?'disabled':''}>✕</button></div>`;
+    if(uConfirm===i) html += `<div class="confirm">ほんとうに けす？ <button class="yes" onclick="uRemove(${i})">けす</button><button onclick="uConfirm=null; render()">やめる</button></div>`;
+  });
+  html += `<button class="add-leg" onclick="uAddLeg()" ${uLegs.length>=6?'disabled':''}>＋ あしを ふやす</button>
+    <div class="cards">${SAMPLE.learned.map(l=>`<button class="chip" onclick="uAddFromChip('${esc(l)}')">＋ ${esc(l)}</button>`).join('')}</div>
+    <div class="hint" style="margin-top:6px;">⬆ じぶんの きろくの「わかったこと」から えらべるよ。🎤 キーボードの マイクで 話して 書いても いいよ</div>
+    <div class="row" style="margin-top:16px;">
+      <button class="btn primary" onclick="uSave()">📎 きろくに つける</button>
+    </div>
+  </div>`;
+  return html;
+}
+// 入力の たびに 全部を 作りなおすと 文字の 入力が とぎれるので、クラゲの 絵だけ 作りなおす
+function uInput(){
+  uHead = document.getElementById('u-head').value;
+  uLegs = uLegs.map((_,i)=>document.getElementById('u-leg-'+i)?.value ?? '');
+  uSaved = false;
+  document.getElementById('use-jelly').innerHTML = jellyHTML({
+    head: uHead.trim()?esc(uHead):'ここに 考えたい こと', headEmpty:!uHead.trim(), dir:'down',
+    legs: uLegs.map(v=>({ html: v.trim()?esc(v):'りゆう', empty:!v.trim() })),
+  });
+}
+function readInputs(){
+  const h = document.getElementById('u-head'); if(h) uHead = h.value;
+  uLegs = uLegs.map((v,i)=>document.getElementById('u-leg-'+i)?.value ?? v);
+}
+function uSetHead(q){ readInputs(); uHead = q; uSaved = false; render(); }
+function uAddFromChip(text){
+  readInputs();
+  let i = uLegs.findIndex(v=>!v.trim());
+  if(i<0){
+    if(uLegs.length>=6){ toast('あしは 6つまでだよ'); return; }
+    uLegs.push(''); i = uLegs.length-1;
+  }
+  uLegs[i] = text; uSaved = false; render();
+}
+function uAddLeg(){ readInputs(); if(uLegs.length<6){ uLegs.push(''); render(); document.getElementById('u-leg-'+(uLegs.length-1))?.focus(); } }
+function uAskRemove(i){
+  readInputs();
+  if(!uLegs[i].trim()){ uRemove(i); return; } // からっぽの あしは すぐ けす
+  uConfirm = i; render();
+}
+function uRemove(i){ readInputs(); uLegs.splice(i,1); uConfirm = null; uSaved = false; render(); }
+function uSave(){
+  readInputs();
+  if(!uHead.trim()){ toast('あたまに 考えたい ことを 書いてね'); document.getElementById('u-head')?.focus(); return; }
+  if(uLegs.filter(v=>v.trim()).length < 2){ toast('りゆうを 2つ いじょう 書いてみよう'); return; }
+  uSaved = true; doneSteps.add('use'); render();
+  toast('📎 きろくに ついたよ(モックなので ほぞんは しないよ)');
+}
+
+render();
+</script>
+</body>
+</html>
