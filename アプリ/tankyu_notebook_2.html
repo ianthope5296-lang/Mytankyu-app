@@ -498,7 +498,7 @@
   .tf-foot .pl-btn{ flex:1; min-height:var(--tap-min); }
   @media (max-width:420px){ .tf-opts{ grid-template-columns:1fr; } }
   /* ==== ▶ はっぴょうモード(大きな 画面で 1まいずつ) ==== */
-  .show{ position:fixed; inset:0; z-index:200; background:var(--paper); overflow:auto; }
+  .show-screen{ position:fixed; inset:0; z-index:200; background:var(--paper); overflow:auto; }
   .show-in{ min-height:100%; max-width:1000px; margin:0 auto; display:flex; flex-direction:column; gap:12px; padding:16px; box-sizing:border-box; }
   .show-slide{ flex:1; display:flex; flex-direction:column; justify-content:center; gap:16px; background:#fff; border:2px solid var(--line); border-radius:var(--radius-lg); padding:28px; min-height:60vh; }
   .show-kicker{ font-size:clamp(16px,2.2vw,20px); font-weight:800; color:var(--sky-ink); }
@@ -516,7 +516,7 @@
   .show-bar .pl-btn{ min-width:120px; }
   .show-bar .pl-btn:disabled{ opacity:.4; cursor:default; }
   .show-count{ font-size:var(--t-body); font-weight:800; color:var(--ink); min-width:64px; text-align:center; }
-  @media print{ .show{ display:none !important; } }
+  @media print{ .show-screen{ display:none !important; } }
   /* ==== きろくの 書きかけの 自動ほぞん ==== */
   .autosave-note{ font-size:var(--t-meta); font-weight:700; color:var(--ink-soft); text-align:center; margin:4px 0 10px; min-height:1.4em; }
   .draft-banner{ display:flex; align-items:center; flex-wrap:wrap; gap:8px; background:var(--tint-green); border:2px solid var(--forest); border-radius:var(--radius-md); padding:8px 12px; margin-bottom:14px; font-size:var(--t-body); font-weight:800; color:var(--forest-deep); }
@@ -2112,7 +2112,7 @@ function openShow(){
   let el = document.getElementById('show');
   if(!el){
     el = document.createElement('div');
-    el.id = 'show'; el.className = 'show';
+    el.id = 'show'; el.className = 'show-screen'; // 「show」は お知らせ(トースト)などが つかう 名前なので さける
     el.setAttribute('role','dialog'); el.setAttribute('aria-label','はっぴょうモード');
     // タブレットでは、よこに スワイプしても めくれる
     el.addEventListener('touchstart', ev=>{ showTouchX = ev.touches[0].clientX; }, {passive:true});
