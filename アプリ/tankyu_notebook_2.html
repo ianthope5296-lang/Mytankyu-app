@@ -517,6 +517,22 @@
   .show-bar .pl-btn:disabled{ opacity:.4; cursor:default; }
   .show-count{ font-size:var(--t-body); font-weight:800; color:var(--ink); min-width:64px; text-align:center; }
   @media print{ .show-screen{ display:none !important; } }
+  /* ==== はっぴょうに つかう きろくを えらぶ・ならべかえる ==== */
+  .pick-list{ list-style:none; margin:0 0 18px; padding:0; display:flex; flex-direction:column; gap:8px; }
+  .pick{ background:#fff; border:2px solid var(--line); border-radius:var(--radius-lg); padding:10px 12px; }
+  .pick .top{ display:flex; gap:10px; align-items:center; }
+  .pick .no{ flex:none; width:28px; height:28px; border-radius:50%; background:var(--forest); color:#fff; font-size:var(--t-meta); font-weight:900; display:flex; align-items:center; justify-content:center; }
+  .pick .body{ flex:1; min-width:0; }
+  .pick .date{ font-size:var(--t-meta); font-weight:700; color:var(--ink-soft); }
+  .pick .txt{ font-size:var(--t-body); font-weight:600; line-height:1.5; color:var(--ink); word-break:break-word; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .pick .row{ display:flex; gap:8px; margin-top:8px; }
+  .pick .row button{ min-width:var(--tap-min); min-height:var(--tap-min); font-family:inherit; font-size:var(--t-body); font-weight:800; color:var(--ink); background:#fff; border:2px solid var(--line); border-radius:var(--radius-pill); cursor:pointer; padding:0 12px; }
+  .pick .row .use{ flex:1; }
+  .pick .row .use[aria-pressed="true"]{ background:var(--tint-green); border-color:var(--forest); color:var(--forest-deep); }
+  .pick .row button:disabled{ opacity:.35; cursor:default; }
+  .pick.off{ background:var(--paper-deep); border-style:dashed; }
+  .pick.off .no{ background:none; border:2px dashed var(--ink-soft); color:var(--ink-soft); }
+  .pick.off .txt{ color:var(--ink-soft); }
   /* ==== きろくの 書きかけの 自動ほぞん ==== */
   .autosave-note{ font-size:var(--t-meta); font-weight:700; color:var(--ink-soft); text-align:center; margin:4px 0 10px; min-height:1.4em; }
   .draft-banner{ display:flex; align-items:center; flex-wrap:wrap; gap:8px; background:var(--tint-green); border:2px solid var(--forest); border-radius:var(--radius-md); padding:8px 12px; margin-bottom:14px; font-size:var(--t-body); font-weight:800; color:var(--forest-deep); }
@@ -1998,11 +2014,69 @@ function growthCardHTML(){
   html += `</div>`;
   return html;
 }
+/* ---- はっぴょうに つかう きろく(えらぶ・ならべかえ) ----
+   きろく(entries)に つける しるし。どちらも ない 前からの きろくは「つかう・日づけの じゅん」に なる。
+     showUse:false … つかわない(きろくは けさない)
+     showNo:数     … ならべかえた あとの じゅんばん(ない きろくは いちばん うしろに、日づけの じゅんで ならぶ) */
+function showList(){
+  const no = e => typeof e.showNo==='number' ? e.showNo : Infinity;
+  return [...entries]
+    .filter(e=> e.learned || e.searched || (e.attachments||[]).length) // はっぴょうで 見せる ものが ある きろく
+    .sort((a,b)=> no(a)===no(b) ? a.date.localeCompare(b.date) : no(a)-no(b));
+}
+function renderKeepDraft(){ // 下書きの 書きかけの 文を けさずに 作りなおす
+  const ids = ['d-intro','d-body','d-outro'];
+  const vals = ids.map(id=>document.getElementById(id)?.value);
+  render();
+  ids.forEach((id,i)=>{ const el=document.getElementById(id); if(el && vals[i]!==undefined) el.value = vals[i]; });
+}
+async function toggleShowUse(id){
+  const e = entries.find(x=>x.id===id);
+  if(!e) return;
+  if(e.showUse===false) delete e.showUse; else e.showUse = false;
+  await saveData();
+  renderKeepDraft();
+  document.getElementById('use-'+id)?.focus({preventScroll:true});
+}
+async function moveShow(id, n){
+  const list = showList();
+  const i = list.findIndex(e=>e.id===id), j = i+n;
+  if(i<0 || j<0 || j>=list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  list.forEach((e,k)=>{ e.showNo = k; });
+  await saveData();
+  renderKeepDraft();
+  const btn = document.getElementById((n<0?'up-':'down-')+id);
+  (btn && !btn.disabled ? btn : document.getElementById((n<0?'down-':'up-')+id))?.focus({preventScroll:true});
+}
+function pickThumbHTML(e){
+  const a = (e.attachments||[])[0];
+  if(!a) return '📝';
+  if(a.type==='graph') return '📊';
+  if(a.type==='venn') return '🔵';
+  return a.dataUrl ? `<img src="${a.dataUrl}" alt="">` : '🌐';
+}
+function pickListHTML(){
+  const list = showList();
+  if(!list.length) return '';
+  let no = 0;
+  return `<p class="hint">はっぴょうに つかう きろくを えらぼう。↑↓で じゅんばんを かえられるよ。</p><ol class="pick-list">` + list.map((e,i)=>{
+    const use = e.showUse!==false;
+    if(use) no++;
+    return `<li class="pick ${use?'':'off'}">
+      <div class="top"><span class="no">${use?no:'－'}</span><div class="entry-thumb">${pickThumbHTML(e)}</div>
+        <div class="body"><div class="date">${formatRelative(e.date)}</div><div class="txt">${esc(e.learned || e.searched || '(しゃしんや 図の きろく)')}</div></div></div>
+      <div class="row"><button class="use" id="use-${e.id}" aria-pressed="${use}" onclick="toggleShowUse('${e.id}')">${use?'✓ つかう':'つかわない'}</button>
+        <button id="up-${e.id}" aria-label="まえに うごかす" onclick="moveShow('${e.id}',-1)" ${i===0?'disabled':''}>↑</button>
+        <button id="down-${e.id}" aria-label="うしろに うごかす" onclick="moveShow('${e.id}',1)" ${i===list.length-1?'disabled':''}>↓</button></div>
+    </li>`;
+  }).join('') + `</ol>`;
+}
 function buildDraft(){
-  const sorted = [...entries].sort((a,b)=>a.date.localeCompare(b.date));
+  const sorted = entries.filter(e=>e.showUse!==false).sort((a,b)=>a.date.localeCompare(b.date)); // きっかけ・いまの ぎもんは 日づけの じゅんで
   const firstQ = sorted.length ? extractQuestion(sorted[0].wonderNext) : '';
   const lastQ = sorted.length ? extractQuestion(sorted[sorted.length-1].wonderNext) : '';
-  const learnedLines = sorted.filter(e=>e.learned).map(e=>'・'+e.learned).join('\n');
+  const learnedLines = showList().filter(e=>e.showUse!==false && e.learned).map(e=>'・'+e.learned).join('\n');
   const intro = firstQ
     ? `わたしは、「${theme}」について たんきゅうしました。きっかけは、「${firstQ}」と ぎもんに 思ったからです。`
     : `わたしは、「${theme}」について たんきゅうしました。`;
@@ -2061,13 +2135,12 @@ function buildShowSlides(){
   const slides = [];
   slides.push(`<div class="show-kicker">わたしの たんきゅう</div><div class="show-big">${esc(theme)}</div>`);
   if(d.intro && d.intro.trim()) slides.push(`<div class="show-kicker">🚩 はじめ</div><div class="show-text">${esc(d.intro)}</div>`);
-  const sorted = [...entries].sort((a,b)=>a.date.localeCompare(b.date));
-  sorted.forEach((e,i)=>{
+  showList().filter(e=>e.showUse!==false).forEach((e,i)=>{
     const vis = showVisualHTML((e.attachments||[])[0]);
     const txt = e.learned ? `<span class="show-lbl">💡 わかったこと</span>${esc(e.learned)}`
               : e.searched ? `<span class="show-lbl">🔎 しらべたこと</span>${esc(e.searched)}` : '';
     if(!vis && !txt) return;
-    slides.push(`<div class="show-kicker">📅 ${i+1}かいめ の たんけん</div><div class="show-body">${vis?`<div class="show-vis">${vis}</div>`:''}${txt?`<div class="show-text">${txt}</div>`:''}</div>`);
+    slides.push(`<div class="show-kicker">📔 きろく ${i+1}</div><div class="show-body">${vis?`<div class="show-vis">${vis}</div>`:''}${txt?`<div class="show-text">${txt}</div>`:''}</div>`);
   });
   if(d.outro && d.outro.trim()) slides.push(`<div class="show-kicker">🎯 おわり</div><div class="show-text">${esc(d.outro)}</div>`);
   return slides;
@@ -2128,7 +2201,8 @@ function closeShow(){
 /* ---- はっぴょうの 下書き ---- */
 function draftSectionHTML(){
   let html = `<div class="section-title">📣 はっぴょうの じゅんび</div>`;
-  html += `<button class="cta" style="margin-bottom:14px;" onclick="openShow()">▶ はっぴょうモード</button>`;
+  html += `<button class="cta" style="margin-bottom:14px;" onclick="openShow()">▶ はっぴょうモード(${buildShowSlides().length}まい)</button>`;
+  html += pickListHTML();
   if(!draft){
     html += `<div class="empty-state">
       <div class="emoji">📣</div>

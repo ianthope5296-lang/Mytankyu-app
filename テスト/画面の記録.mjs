@@ -46,6 +46,7 @@ await ev('28_detail',"openDetail(entries[0].id)"); await ev('29_edit',"openEdit(
 await ev('31_gallery',"openGallery('list')"); await ev('32_back',"backFromGallery()");
 await ev('33_new',"openNew()"); await ev('34_cancel',"cancelEdit()");
 await ev('35_present',"switchTab('present')"); await ev('36_draft',"generateDraft()");
+await ev('36a_show_use',"toggleShowUse(showList()[0].id)"); await ev('36b_show_move',"moveShow(showList()[0].id,1)");
 await p.screenshot({path:out+'_present.png',fullPage:true});
 await ev('37_plan',"switchTab('plan')");
 await ev('38_contrast',"toggleContrast()");
