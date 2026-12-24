@@ -444,25 +444,25 @@
   details.pl-more .pl-body{ padding:0 14px 12px; border-top:1px dashed var(--line); }
   details.pl-more .task-row .task-txt{ font-size:var(--t-body); font-weight:500; }
 
-  /* ステップを タップしたときの シート */
-  .sheet-scrim{ position:fixed; inset:0; background:rgba(43,33,24,.35); z-index:40; }
-  .sheet{ position:fixed; z-index:41; left:50%; bottom:0; transform:translateX(-50%); width:min(720px,100%); background:#fff; border-radius:24px 24px 0 0; padding:18px 22px 26px; box-shadow:0 -10px 30px rgba(43,33,24,.18); }
-  @media (min-width:1100px){ .sheet{ bottom:auto; top:50%; transform:translate(-50%,-50%); width:480px; border-radius:24px; } .sheet .grab{ display:none; } }
-  .sheet .grab{ width:44px; height:5px; border-radius:3px; background:var(--line); margin:0 auto 14px; }
-  .sheet .where{ display:flex; align-items:center; gap:8px; font-size:var(--t-meta); font-weight:700; color:var(--ink-soft); }
-  .sheet .close{ margin-left:auto; font-family:inherit; font-size:var(--t-meta); font-weight:800; color:var(--ink-soft); background:var(--paper-deep); border:none; border-radius:var(--radius-pill); min-height:40px; padding:0 14px; cursor:pointer; }
-  .sheet h3{ font-size:var(--t-lead); font-weight:800; line-height:1.45; margin:8px 0 6px; word-break:break-word; }
-  .sheet .full{ font-size:var(--t-meta); color:var(--ink-soft); font-weight:600; margin:0 0 16px; line-height:1.6; }
-  .sheet .row{ display:flex; gap:10px; margin-bottom:10px; }
-  .sheet .row .pl-btn{ flex:1; }
-  .sheet .quiet{ display:flex; gap:10px; border-top:1px solid var(--line); padding-top:14px; margin-top:6px; }
-  .sheet .quiet button{ flex:1; font-family:inherit; font-size:var(--t-body); font-weight:700; background:var(--paper-deep); border:none; border-radius:var(--radius-pill); min-height:48px; cursor:pointer; color:var(--ink); }
-  .sheet .quiet .del{ color:var(--coral-deep); }
-  .sheet textarea{ width:100%; font-family:inherit; font-size:var(--t-body); font-weight:600; border:2px solid var(--sky); border-radius:var(--radius-md); padding:10px 12px; min-height:80px; margin:6px 0 12px; }
-  .sheet .confirm{ background:var(--coral-tint); border-radius:var(--radius-md); padding:12px 14px; font-size:var(--t-body); font-weight:800; color:var(--coral-deep); margin-top:12px; }
-  .sheet .confirm .row{ margin:10px 0 0; }
-  .sheet .confirm .yes{ flex:1; background:var(--coral); color:#fff; border:none; }
-  .sheet .confirm .no{ flex:1; background:#fff; color:var(--ink); border:2px solid var(--line); }
+  /* ステップの はこの 下の ✏️ ✕ と、その場の なおす・けす */
+  .pl-step{ flex-wrap:wrap; row-gap:0; background:#fff; border-color:var(--line); margin-bottom:8px; }
+  .pl-step .pl-step-txt{ min-height:var(--tap-min); }
+  .step-tools{ flex:0 0 100%; display:flex; justify-content:flex-end; gap:8px; }
+  .step-tools button{ width:var(--tap-min); height:var(--tap-min); display:flex; align-items:center; justify-content:center; font-family:inherit; font-size:var(--t-body); font-weight:800; color:var(--ink-soft); background:none; border:none; border-radius:var(--radius-md); cursor:pointer; padding:0; }
+  .step-tools button:hover{ background:var(--paper-deep); }
+  .step-tools .del{ color:var(--coral-deep); }
+  .step-op{ flex:0 0 100%; min-width:0; }
+  .step-op textarea{ display:block; width:100%; font-family:inherit; font-size:var(--t-body); font-weight:600; color:var(--ink); background:#fff; border:2px solid var(--sky); border-radius:var(--radius-md); padding:8px 10px; min-height:80px; resize:vertical; }
+  .step-op.confirm{ background:var(--coral-tint); border-radius:var(--radius-md); padding:10px; font-size:var(--t-body); font-weight:800; color:var(--coral-deep); }
+  .step-op .row{ display:flex; gap:8px; margin-top:8px; }
+  .step-op .row button{ flex:1; min-width:0; min-height:var(--tap-min); font-family:inherit; font-size:var(--t-body); font-weight:800; border-radius:var(--radius-pill); cursor:pointer; padding:0 6px; border:2px solid var(--line); background:#fff; color:var(--ink); }
+  .step-op .row .ok{ background:var(--forest); border-color:var(--forest); color:#fff; }
+  .step-op .row .yes{ background:var(--coral); border-color:var(--coral); color:#fff; }
+  .pl-final{ flex-wrap:wrap; }
+  .pl-final .step-tools, .pl-more .step-tools{ flex:none; gap:0; } /* よこに ひろい ところは 文の みぎに 置く */
+  .pl-final .step-tools button{ color:var(--ink); }
+  .pl-more .task-row{ flex-wrap:wrap; }
+  .pl-more .task-row .task-txt{ font-family:inherit; text-align:left; color:var(--ink); background:none; border:none; cursor:pointer; min-height:var(--tap-min); padding:6px 0; }
 
   /* お知らせ(もどす ボタンつき) */
   .sc-toast.has-action{ pointer-events:auto; display:flex; align-items:center; gap:12px; }
@@ -477,7 +477,7 @@
   /* ふつうの 文は 太くしすぎない */
   .task-txt, .entry-preview, .empty-state .txt, .teacher-comment, .gc-txt, .quote-block, .detail-block .txt, .growth-note, .hint, .next-empty{ font-weight:500; }
   .theme-card .ttext{ font-weight:700; }
-  /* 長い トピック名は 2行まで(ぜんぶは シートで 読める) */
+  /* 長い トピック名は 2行まで(ぜんぶは ✏️ で 読める) */
   .pl-lane-title{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
   .pl-chip{ max-width:100%; min-width:0; }
   .pl-chip .t{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
@@ -583,7 +583,7 @@
     7. 画面の上の バー・メニュー・お知らせ(トースト)・画面の はば
     8. 🪜ステップチャート: データの まとめ方
     9. 🪜ステップチャート: 操作 (ふやす・なおす・けす・ならべかえ・もどる・新たな課題)
-   10. 🪜けいかく画面の 描画 (つぎに やること・ステップチャート・そうさシート)
+   10. 🪜けいかく画面の 描画 (つぎに やること・ステップチャート・ステップの なおす/けす)
    11. ゴールから けいかくを 作る ウィザード
    12. render() 本体と、画面の 切りかえ
    13. 画面の 共通パーツ (テーマカード・入力欄など)
@@ -770,9 +770,9 @@ let studentIdentity = null; // {classLabel, number, name}
 let studentKey = null; // Firestore の ドキュメントID用に 組み立てた固定キー
 let firebaseReady = false; // firebase.initializeApp が 成功したか
 let teacherComments = []; // 先生から とどいた コメント(新しい じゅんに 最大5件)
-/* ---- ステップを タップしたときの そうさシート ---- */
-let sheetStep = null; // { phaseId, taskId, laneIdx }
-let sheetMode = null; // null | 'edit' | 'confirm'
+/* ---- ステップの はこの 下の ✏️(なおす)・✕(けす) ---- */
+let stepOp = null; // { taskId, mode:'edit'|'confirm', text:書きかけの ことば } いま その場で なおしている・けす確認を している ステップ
+let othersOpen = false; // 「そのほかの タスク」を ひらいているか(画面を 作りなおしても とじないように)
 /* ---- 上の バーと「⚙️ そのほか」メニュー ---- */
 let menuOpen = false;
 
@@ -956,7 +956,7 @@ function findNextStep(){
   return null;
 }
 /* ---- ステップの 文を みじかく 見せる(レーンの 見出しと おなじ トピック名を くりかえさない) ----
-   もとの 文(task.text)は そのまま のこし、表示だけ みじかく する。シートでは もとの 文も 見せる。 */
+   もとの 文(task.text)は そのまま のこし、表示だけ みじかく する。きろく画面と ✏️ では もとの 文を 見せる。 */
 function shortStepText(text, topicName){
   let s = (text||'').trim();
   if(topicName){
@@ -982,10 +982,6 @@ async function editStepText(phaseId, taskId, newText){
   pushUndo('ステップの へんしゅう');
   t.text = newText.trim();
   await saveData();
-}
-async function diagramDeleteStep(phaseId, taskId){
-  pushUndo('ステップを けしたこと');
-  await deleteTask(phaseId, taskId); // 既存関数(リストビューと共通)。リストビュー側の削除ボタンの挙動は変えない
 }
 async function confirmAddStep(topicName, idx){
   const el = document.getElementById('add-step-input-'+idx);
@@ -1150,31 +1146,48 @@ async function undoLastChange(){
   plan = JSON.parse(entry.planSnap);
   theme = entry.themeSnap;
   planHistory = JSON.parse(entry.historySnap);
-  editingTopic = null; addingStepForTopic = null; addingLane = false;
+  editingTopic = null; addingStepForTopic = null; addingLane = false; stepOp = null;
   await saveData();
   render();
   showToast(`「${entry.label}」を もとに もどしたよ`);
 }
-function openStepSheet(phaseId, taskId, laneIdx){ sheetStep = { phaseId, taskId, laneIdx }; sheetMode = null; render(); }
-function closeStepSheet(){ sheetStep = null; sheetMode = null; render(); }
-async function toggleTaskFromSheet(){
-  const { phaseId, taskId } = sheetStep;
-  sheetStep = null; sheetMode = null;
-  await toggleTask(phaseId, taskId);
-}
-async function saveSheetEdit(){
-  const { phaseId, taskId } = sheetStep;
-  const el = document.getElementById('sheet-edit');
-  const val = el ? el.value : '';
-  sheetStep = null; sheetMode = null;
-  await editStepText(phaseId, taskId, val);
+/* ---- ステップを その場で なおす・けす(はこの 下の ✏️ ✕) ---- */
+function renderKeepLanes(){ // レーンの よこスクロールの いちを かえずに 作りなおす
+  const before = document.getElementById('sc-lanes-container');
+  const x = before ? before.scrollLeft : 0;
   render();
-  showToast('✏️ なおしたよ', true);
+  const after = document.getElementById('sc-lanes-container');
+  if(after) after.scrollLeft = x;
 }
-async function deleteFromSheet(){
-  const { phaseId, taskId } = sheetStep;
-  sheetStep = null; sheetMode = null;
-  await diagramDeleteStep(phaseId, taskId);
+function startStepOp(taskId, mode){
+  stepOp = { taskId, mode };
+  renderKeepLanes();
+  const el = document.getElementById(mode==='edit' ? 'step-edit' : 'step-del-no');
+  if(el){ el.focus(); if(mode==='edit') el.setSelectionRange(el.value.length, el.value.length); }
+}
+function cancelStepOp(){ stepOp = null; renderKeepLanes(); }
+function stepEditKey(ev, phaseId, taskId){
+  if(ev.isComposing || ev.keyCode===229) return; // 日本語の へんかんを きめる Enter では ほぞんしない
+  if(ev.key==='Enter' && !ev.shiftKey){ ev.preventDefault(); saveStepEdit(phaseId, taskId); }
+  else if(ev.key==='Escape') cancelStepOp();
+}
+async function saveStepEdit(phaseId, taskId){
+  const el = document.getElementById('step-edit');
+  const val = el ? el.value.trim() : '';
+  if(!val){ showToast('ステップの ことばを 書いてね'); if(el) el.focus(); return; }
+  const t = plan[phaseId].tasks.find(x=>x.id===taskId);
+  const changed = !!t && t.text !== val;
+  stepOp = null;
+  await editStepText(phaseId, taskId, val);
+  renderKeepLanes();
+  if(changed) showToast('✏️ なおしたよ', true);
+}
+async function deleteStep(phaseId, taskId){
+  stepOp = null;
+  pushUndo('ステップを けしたこと');
+  plan[phaseId].tasks = plan[phaseId].tasks.filter(x=>x.id!==taskId);
+  await saveData();
+  renderKeepLanes();
   showToast('🗑️ けしたよ', true);
 }
 async function toggleTask(phaseId, taskId){
@@ -1183,23 +1196,29 @@ async function toggleTask(phaseId, taskId){
   await saveData();
   render();
 }
-async function deleteTask(phaseId, taskId){
-  plan[phaseId].tasks = plan[phaseId].tasks.filter(x=>x.id!==taskId);
-  await saveData();
-  render();
-}
-
 /* ------------------------------------------------------------
-   10. 🪜けいかく画面の 描画 (つぎに やること・ステップチャート・そうさシート)
+   10. 🪜けいかく画面の 描画 (つぎに やること・ステップチャート・ステップの なおす/けす)
    ------------------------------------------------------------ */
-/* ---- ステップ 1つ(●を タップで できた/まだ、文を タップで そうさシート) ---- */
-function scStepHTML(phaseId, task, isFinal, topicName, laneIdx){
+/* ---- ステップの 下の ✏️ ✕(おすと その場で なおす・「ほんとうに けす?」に かわる)。さいごの まとめは けせない ---- */
+function stepToolsHTML(phaseId, task, canDelete){
+  const mode = stepOp && stepOp.taskId===task.id ? stepOp.mode : null;
+  const name = esc(task.text).replace(/"/g,'&quot;');
+  if(mode==='edit') return `<div class="step-op">
+      <textarea id="step-edit" aria-label="ステップの ことば" oninput="stepOp.text=this.value" onkeydown="stepEditKey(event,'${phaseId}','${task.id}')">${esc(stepOp.text ?? task.text)}</textarea>
+      <div class="row"><button class="ok" onclick="saveStepEdit('${phaseId}','${task.id}')">✓ きめる</button><button onclick="cancelStepOp()">やめる</button></div></div>`;
+  if(mode==='confirm') return `<div class="step-op confirm" role="group" aria-label="けすかどうか">ほんとうに けす?
+      <div class="row"><button class="yes" onclick="deleteStep('${phaseId}','${task.id}')">けす</button><button id="step-del-no" onclick="cancelStepOp()">やめる</button></div></div>`;
+  return `<div class="step-tools"><button title="なおす" aria-label="「${name}」を なおす" onclick="startStepOp('${task.id}','edit')">✏️</button>${canDelete?`<button class="del" title="けす" aria-label="「${name}」を けす" onclick="startStepOp('${task.id}','confirm')">✕</button>`:''}</div>`;
+}
+/* ---- ステップ 1つ(●を タップで できた/まだ、文を タップで すぐ きろく画面) ---- */
+function scStepHTML(phaseId, task, topicName){
   const isNext = nextStepId === task.id;
   const cls = 'pl-step' + (task.done?' done':'') + (isNext?' now':'');
   const label = shortStepText(task.text, topicName);
   return `<li class="${cls}">
     <button class="pl-dot" aria-pressed="${task.done?'true':'false'}" aria-label="${task.done?'できた(タップで もどす)':'できたら タップ'}" onclick="toggleTask('${phaseId}','${task.id}')">${task.done?'✓':''}</button>
-    <button class="pl-step-txt" onclick="openStepSheet('${phaseId}','${task.id}',${laneIdx})">${esc(label)}${isNext?'<small class="tag">★ つぎ</small>':''}${task.due?`<small class="due">${formatDue(task.due)}</small>`:''}</button>
+    <button class="pl-step-txt" onclick="jumpFromTask('${phaseId}','${task.id}')">${esc(label)}${isNext?'<small class="tag">★ つぎ</small>':''}${task.due?`<small class="due">${formatDue(task.due)}</small>`:''}</button>
+    ${stepToolsHTML(phaseId, task, true)}
   </li>`;
 }
 /* ---- レーン(トピックの 列) ---- */
@@ -1216,7 +1235,7 @@ function scLaneHTML(topic, idx){
       <span class="pl-lane-count">${done}/${topic.items.length}</span>
     </div>
     <ul class="pl-steps">`;
-  topic.items.forEach(item=>{ html += scStepHTML(item.phaseId, item.task, false, topic.name, idx); });
+  topic.items.forEach(item=>{ html += scStepHTML(item.phaseId, item.task, topic.name); });
   html += `</ul>`;
   if(addingStepForTopic === topic.name){
     html += `<div class="pl-add-input">
@@ -1228,35 +1247,6 @@ function scLaneHTML(topic, idx){
   }
   html += `</div>`;
   return html;
-}
-function stepSheetHTML(){
-  if(!sheetStep) return '';
-  const { phaseId, taskId, laneIdx } = sheetStep;
-  const task = plan[phaseId] && plan[phaseId].tasks.find(x=>x.id===taskId);
-  if(!task){ sheetStep = null; return ''; }
-  const isFinal = !!task.isFinalSummary;
-  const topicName = task.topic || '';
-  const short = isFinal ? shortFinalText(task.text, scTopicNamesSnapshot.length).main : shortStepText(task.text, topicName);
-  const where = isFinal ? '<span class="pl-chip" style="background:var(--tint-warm);padding-left:10px">📣 さいごの まとめ</span>'
-    : topicName ? `<span class="pl-chip"><span class="n">${(laneIdx??0)+1}</span><span class="t">${esc(topicName)}</span></span>` : '<span class="pl-chip" style="padding-left:10px">🧷 そのほかの タスク</span>';
-  let body;
-  if(sheetMode==='edit'){
-    body = `<textarea id="sheet-edit" aria-label="ステップの ことば" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();saveSheetEdit()}">${esc(task.text)}</textarea>
-      <div class="row"><button class="pl-btn primary" onclick="saveSheetEdit()">✅ きめる</button><button class="pl-btn ghost" onclick="sheetMode=null; render()">やめる</button></div>`;
-  } else {
-    body = `<div class="row"><button class="pl-btn primary" onclick="sheetStep=null; jumpFromTask('${phaseId}','${taskId}')">📝 この ステップを きろくする</button></div>
-      <div class="row"><button class="pl-btn ghost" onclick="toggleTaskFromSheet()">${task.done?'↩️ まだに もどす':'✓ できた'}</button></div>
-      <div class="quiet"><button onclick="sheetMode='edit'; render(); document.getElementById('sheet-edit')?.focus()">✏️ ことばを なおす</button>${isFinal?'':`<button class="del" onclick="sheetMode='confirm'; render()">🗑️ けす</button>`}</div>
-      ${sheetMode==='confirm' ? `<div class="confirm">ほんとうに けす?<div class="row"><button class="pl-btn yes" onclick="deleteFromSheet()">けす</button><button class="pl-btn no" onclick="sheetMode=null; render()">やめる</button></div></div>` : ''}`;
-  }
-  return `<div class="sheet-scrim" onclick="closeStepSheet()"></div>
-  <div class="sheet" role="dialog" aria-modal="true" aria-label="ステップの そうさ">
-    <div class="grab"></div>
-    <div class="where">${where}<button class="close" onclick="closeStepSheet()">とじる</button></div>
-    <h3>${esc(short)}</h3>
-    ${short!==task.text ? `<p class="full">${esc(task.text)}</p>` : ''}
-    ${body}
-  </div>`;
 }
 /* ---- ★つぎに やること(主役) ---- */
 function nextCardHTML(){
@@ -1297,7 +1287,7 @@ function diagramPlanHTML(){
   scTopicNamesSnapshot = topics.map(t=>t.name);
   if(nextStepId===null){ const n = findNextStep(); nextStepId = n ? n.task.id : null; }
 
-  let html = `<div class="pl-sec"><h2>🪜 ステップチャート</h2>${topics.length>1?'<p class="hint">⠿ を つかむと ならべかえ</p>':''}</div>`;
+  let html = `<div class="pl-sec"><h2>🪜 ステップチャート</h2>${topics.length?`<p class="hint">はこを タップすると きろくできるよ${topics.length>1?'<br>⠿ を つかむと ならべかえ':''}</p>`:''}</div>`;
   if(topics.length===0){
     html += `<div class="sc-empty"><div class="sc-empty-emoji">🗺️</div><div class="sc-empty-txt">まだ トピックが ないよ。<br>「🧭 ゴールから けいかくを 作る」で、まず トピックを きめてみよう。</div></div>`;
     return html;
@@ -1324,7 +1314,8 @@ function diagramPlanHTML(){
     html += `<div class="pl-join" aria-hidden="true"><svg width="240" height="34" viewBox="0 0 240 34"><path d="M20 0 V10 Q20 18 40 18 H200 Q220 18 220 10 V0 M120 0 V30" stroke="#E4D5B8" stroke-width="3" fill="none"/><path d="M113 24 L120 32 L127 24" stroke="#E4D5B8" stroke-width="3" fill="none" stroke-linecap="round"/></svg></div>
     <div class="pl-final ${finalTask.task.done?'done':''}">
       <button class="pl-dot" aria-pressed="${finalTask.task.done?'true':'false'}" aria-label="できたら タップ" onclick="toggleTask('${finalTask.phaseId}','${finalTask.task.id}')">${finalTask.task.done?'✓':''}</button>
-      <button class="pl-step-txt" onclick="openStepSheet('${finalTask.phaseId}','${finalTask.task.id}',null)">📣 ${esc(f.main)}${isNext?'<small>★ つぎ</small>':''}${f.sub?`<small>${esc(f.sub)}</small>`:''}</button>
+      <button class="pl-step-txt" onclick="jumpFromTask('${finalTask.phaseId}','${finalTask.task.id}')">📣 ${esc(f.main)}${isNext?'<small>★ つぎ</small>':''}${f.sub?`<small>${esc(f.sub)}</small>`:''}</button>
+      ${stepToolsHTML(finalTask.phaseId, finalTask.task, false)}
     </div>`;
   }
 
@@ -1342,11 +1333,12 @@ function diagramPlanHTML(){
 
   if(others.length){
     const od = others.filter(o=>o.task.done).length;
-    html += `<details class="pl-more"><summary>🧷 そのほかの タスク<span class="c">${others.length}こ(${od}こ できた)</span></summary><div class="pl-body">`;
+    html += `<details class="pl-more" ${othersOpen?'open':''} ontoggle="othersOpen=this.open"><summary>🧷 そのほかの タスク<span class="c">${others.length}こ(${od}こ できた)</span></summary><div class="pl-body">`;
     html += others.map(({phaseId,task})=>`<div class="task-row ${task.done?'done':''}">
       <div class="chk ${task.done?'checked':''}" role="button" aria-label="できた" onclick="toggleTask('${phaseId}','${task.id}')">${task.done?'✓':''}</div>
-      <div class="task-txt" style="cursor:pointer" onclick="openStepSheet('${phaseId}','${task.id}',null)">${esc(task.text)}</div>
+      <button class="task-txt" onclick="jumpFromTask('${phaseId}','${task.id}')">${esc(task.text)}</button>
       ${task.due?`<div class="task-due">${formatDue(task.due)}</div>`:''}
+      ${stepToolsHTML(phaseId, task, true)}
     </div>`).join('');
     html += `</div></details>`;
   }
@@ -1542,7 +1534,6 @@ function renderPlanView(){
   html += nextCardHTML();
   html += `<div class="pl-week">${calendarHTML()}</div>`;
   html += `</div><div class="pl-main">${chart}</div></div>`;
-  html += stepSheetHTML();
   return html;
 }
 
@@ -1759,7 +1750,7 @@ function render(){
   }
   updateWideChartClass();
 }
-function switchTab(v){ view=v; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+function switchTab(v){ stepOp=null; view=v; render(); window.scrollTo({top:0,behavior:'smooth'}); }
 function editTheme(){ editingTheme=true; render(); document.getElementById('theme-input')?.focus(); }
 async function saveTheme(){
   const v = document.getElementById('theme-input').value.trim();
@@ -1799,6 +1790,7 @@ function backFromGallery(){ view = galleryReturnView || 'list'; render(); window
 function setGalleryFilter(key){ galleryFilter = key; render(); }
 function jumpFromTask(phaseId, taskId){
   const t = plan[phaseId].tasks.find(x=>x.id===taskId);
+  stepOp = null;
   linked = { type:'task', phaseId, taskId, text:t.text };
   openNew();
   if(t.suggestTool==='venn'){ openVennBuilder(); }

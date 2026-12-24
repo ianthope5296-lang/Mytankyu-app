@@ -25,10 +25,10 @@ await ev('05_wiz_add',"document.querySelectorAll('.wiz-suggest-chip')[0]?.click(
 await ev('06_wiz3',"wizardNext()"); await ev('07_wiz_finish',"wizardFinish()");
 await p.screenshot({path:out+'_plan2.png',fullPage:true});
 const l2=await p.evaluate(()=>{const g=groupTasksByTopic();const it=g.topics[0].items[1];return {p:it.phaseId,t:it.task.id}});
-await ev('08_sheet',`openStepSheet('${l2.p}','${l2.t}',0)`);
-await ev('09_sheet_edit',"sheetMode='edit'; render()");
-await ev('10_sheet_confirm',"sheetMode='confirm'; render()");
-await ev('11_sheet_del',"deleteFromSheet()");
+await ev('08_step_edit',`startStepOp('${l2.t}','edit')`);
+await ev('09_step_cancel',"cancelStepOp()");
+await ev('10_step_confirm',`startStepOp('${l2.t}','confirm')`);
+await ev('11_step_del',`deleteStep('${l2.p}','${l2.t}')`);
 await ev('12_undo',"undoLastChange()");
 await ev('13_toggle',`toggleTask('${l2.p}','${l2.t}')`);
 await ev('14_rename',"startRenameTopic(groupTasksByTopic().topics[0].name)");
