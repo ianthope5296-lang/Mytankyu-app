@@ -964,11 +964,11 @@ function groupTasksByTopic(sourcePlan){
   return { topics, finalTask, others };
 }
 /* ---- ★つぎに やること(ステップチャートの じゅんばんで、まだ おわっていない さいしょの ステップ) ---- */
-function findNextStep(){
+function findNextStep(exceptId){ // exceptId: この ステップは もう おわった ものとして さがす
   const { topics, finalTask, others } = groupTasksByTopic();
-  for(const t of topics){ for(const it of t.items){ if(!it.task.done) return { ...it, where:`「${t.name}」の ステップ` }; } }
-  for(const it of others){ if(!it.task.done) return { ...it, where:'そのほかの タスク' }; }
-  if(finalTask && !finalTask.task.done) return { ...finalTask, where:'さいごの まとめ' };
+  for(const t of topics){ for(const it of t.items){ if(!it.task.done && it.task.id!==exceptId) return { ...it, where:`「${t.name}」の ステップ` }; } }
+  for(const it of others){ if(!it.task.done && it.task.id!==exceptId) return { ...it, where:'そのほかの タスク' }; }
+  if(finalTask && !finalTask.task.done && finalTask.task.id!==exceptId) return { ...finalTask, where:'さいごの まとめ' };
   return null;
 }
 /* ---- ステップの 文を みじかく 見せる(レーンの 見出しと おなじ トピック名を くりかえさない) ----
@@ -2383,9 +2383,12 @@ function renderEditView(){
   html += fieldCard('❓➡️','ふしぎに思ったこと・つぎに やること','f-wnext', src.wonderNext);
 
   html += `<div class="autosave-note" id="autosave-note" aria-live="polite">${dft ? '✓ じどうで ほぞんしてあるよ' : '書くと、じどうで ほぞんされるよ'}</div>`;
+  // けいかくから 書いて いて、つぎの ステップが あれば「つぎへ」も 出す
+  const canGoNext = isNew && !!linked && !!findNextStep(linked.taskId);
+  if(canGoNext) html += `<button class="cta" id="save-next" onclick="saveEntry('', true)">できた! つぎへ</button>`;
   html += `<div class="btn-row">
     <button class="cta secondary" onclick="cancelEdit()">やめる</button>
-    <button class="cta" onclick="saveEntry('${isNew?'':editingId}')">きろくする</button>
+    <button class="cta${canGoNext?' secondary':''}" onclick="saveEntry('${isNew?'':editingId}')">${isNew && linked ? 'きろくして <span style="white-space:nowrap">もどる</span>' : 'きろくする'}</button>
   </div>`;
   return html;
 }
@@ -2535,7 +2538,9 @@ function addHintToField(text){
   el.value = el.value.trim() ? (el.value.trim() + ' ' + text) : text;
   formError = '';
 }
-async function saveEntry(id){
+let nextOpenedAt = 0; // 「つぎへ」で つぎの きろく画面を ひらいた 時こく
+async function saveEntry(id, goNext){
+  if(Date.now()-nextOpenedAt < 700) return; // 「つぎへ」の 2度おしで、つぎの ステップまで きろくしない
   const searched = document.getElementById('f-searched').value.trim();
   const learned = document.getElementById('f-learned').value.trim();
   const wonderNext = document.getElementById('f-wnext').value.trim();
@@ -2578,15 +2583,24 @@ async function saveEntry(id){
   tempAttachments = [];
   attachMode = 'picker';
   linked = null;
-  await saveData();
-  view = cameFromPlan ? 'plan' : 'detail';
   nextStepId = null;
+  const n = cameFromPlan ? findNextStep() : null;
+  if(goNext && n){
+    document.getElementById('app').innerHTML = ''; // いまの 文字が、つぎの ステップの 書きかけとして ほぞんされないように
+    jumpFromTask(n.phaseId, n.task.id);
+    nextOpenedAt = Date.now();
+    showToast('よくできました!つぎの ステップだよ');
+    await saveData();
+    return;
+  }
+  // さきに 画面を かえてから ほぞんする(先生への 通信を まつ あいだに、もう一度 おされて 2つ きろくされないように)
+  view = cameFromPlan ? 'plan' : 'detail';
   render();
   window.scrollTo({top:0,behavior:'smooth'});
   if(cameFromPlan){
-    const n = findNextStep();
     showToast(n ? `よくできました!つぎは「${n.task.text.length>24 ? n.task.text.slice(0,24)+'…' : n.task.text}」` : 'ぜんぶの ステップが できたよ!🎉');
   }
+  await saveData();
 }
 async function deleteEntry(id){
   entries = entries.filter(e=>e.id!==id);
