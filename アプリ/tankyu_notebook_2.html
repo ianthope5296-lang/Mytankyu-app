@@ -307,6 +307,33 @@
   .sc-archive-lane ul{ margin:4px 0 0; padding-left:18px; }
   .sc-archive-lane li{ margin-bottom:2px; }
   .sc-archive-final{ margin-top:10px; background:var(--tint-warm); border-radius:var(--radius-md); padding:8px 10px; font-size:var(--text-xs); font-weight:700; }
+  /* クラゲチャート(せまい ところでは、あしを たてに ならべる) */
+  .jelly-box{ container-type:inline-size; width:100%; }
+  .jelly{ position:relative; padding:6px 0 4px; text-align:center; color:var(--ink); break-inside:avoid; }
+  .j-head{ position:relative; margin:0 auto; width:min(86%, 460px); min-height:104px; display:flex; align-items:center; justify-content:center; padding:20px 26px 24px; background:var(--tint-blue); border:3px solid var(--sky); border-radius:50% 50% 22px 22px / 60% 60% 22px 22px; font-size:var(--t-head); font-weight:800; line-height:1.5; overflow-wrap:anywhere; }
+  .j-eyes{ position:absolute; bottom:6px; left:50%; transform:translateX(-50%); font-size:12px; letter-spacing:18px; margin-left:9px; white-space:nowrap; color:var(--sky-ink); opacity:.6; }
+  .j-lines{ display:block; width:100%; height:44px; }
+  .j-lines path{ fill:none; stroke:var(--sky); stroke-width:3; stroke-linecap:round; stroke-dasharray:6 7; vector-effect:non-scaling-stroke; }
+  .j-legs{ display:grid; gap:8px; }
+  .j-leg{ position:relative; min-width:0; min-height:72px; display:flex; align-items:center; justify-content:center; padding:10px 8px; background:var(--tint-warm); border:3px solid var(--sun); border-radius:26px; font-size:var(--t-body); font-weight:700; line-height:1.45; overflow-wrap:anywhere; }
+  .j-head.empty,.j-leg.empty{ background:#fff; border-style:dashed; color:var(--ink-soft); font-weight:600; }
+  @container (max-width:300px){ .jelly .j-lines{ display:none; } .jelly .j-legs{ grid-template-columns:1fr !important; gap:16px; margin-top:16px; } .jelly .j-leg{ min-height:48px; } .jelly .j-leg::before{ content:''; position:absolute; left:50%; top:-19px; height:16px; border-left:3px dashed var(--sky); } }
+  @container (max-width:540px){ .j-many .j-lines{ display:none; } .j-many .j-legs{ grid-template-columns:1fr !important; gap:16px; margin-top:16px; } .j-many .j-leg{ min-height:48px; } .j-many .j-leg::before{ content:''; position:absolute; left:50%; top:-19px; height:16px; border-left:3px dashed var(--sky); } }
+  .jl-sub{ font-size:var(--t-body); font-weight:800; margin:18px 0 8px; }
+  .jl-field{ display:flex; gap:8px; align-items:center; margin-bottom:8px; }
+  .jl-field input{ flex:1; min-width:0; min-height:var(--tap-min); font-family:inherit; font-size:var(--t-body); font-weight:600; color:var(--ink); background:#fff; border:2px solid var(--sun); border-radius:var(--radius-md); padding:8px 12px; }
+  .jl-field input.head{ border-color:var(--sky); }
+  .jl-num{ flex-shrink:0; width:28px; height:28px; border-radius:50%; background:var(--sun); color:var(--ink); font-size:var(--t-meta); font-weight:800; display:flex; align-items:center; justify-content:center; }
+  .jl-x{ flex-shrink:0; width:var(--tap-min); height:var(--tap-min); border:none; background:none; font-family:inherit; font-size:var(--t-body); font-weight:800; color:var(--ink-soft); cursor:pointer; }
+  .jl-x:disabled{ opacity:.35; cursor:default; }
+  .jl-confirm{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:#FBE4DC; border-radius:var(--radius-md); padding:6px 10px; margin:0 0 8px 36px; font-size:var(--t-body); font-weight:800; color:var(--coral-deep); }
+  .jl-confirm button{ min-height:var(--tap-min); padding:0 16px; border-radius:var(--radius-pill); font-family:inherit; font-size:var(--t-body); font-weight:800; cursor:pointer; border:2px solid var(--coral); background:#fff; color:var(--coral-deep); }
+  .jl-confirm button.yes{ background:var(--coral); color:#fff; }
+  .jl-add{ width:100%; min-height:var(--tap-min); border:2px dashed var(--line); background:none; border-radius:var(--radius-md); font-family:inherit; font-size:var(--t-body); font-weight:800; color:var(--ink-soft); cursor:pointer; margin:2px 0 12px; }
+  .jl-add:disabled{ opacity:.45; cursor:default; }
+  .jl-chips{ display:flex; flex-wrap:wrap; gap:8px; }
+  .jl-chips button{ min-height:var(--tap-min); padding:8px 16px; border-radius:22px; border:2px solid var(--sun); background:var(--tint-warm); font-family:inherit; font-size:var(--t-body); font-weight:700; color:var(--ink); cursor:pointer; text-align:left; line-height:1.4; }
+  .jl-chips.sky button{ border-color:var(--sky); background:var(--tint-blue); }
   .more-attach-btn{ width:100%; background:none; border:2px dashed var(--line); border-radius:var(--radius-md); padding:10px; font-family:inherit; font-weight:800; font-size:var(--text-xs); color:var(--ink-soft); cursor:pointer; margin-bottom:14px; }
   .sc-toast{ position:fixed; bottom:22px; left:50%; transform:translate(-50%, 20px); background:var(--forest-deep); color:#fff; padding:10px 18px; border-radius:var(--radius-pill); font-size:var(--text-sm); font-weight:800; opacity:0; transition:opacity .25s, transform .25s; pointer-events:none; z-index:50; box-shadow:0 8px 18px rgba(0,0,0,.25); max-width:80vw; text-align:center; }
   .sc-toast.show{ opacity:1; transform:translate(-50%, 0); }
@@ -453,7 +480,7 @@
   .step-tools .del{ color:var(--coral-deep); }
   .step-op{ flex:0 0 100%; min-width:0; }
   .step-op textarea{ display:block; width:100%; font-family:inherit; font-size:var(--t-body); font-weight:600; color:var(--ink); background:#fff; border:2px solid var(--sky); border-radius:var(--radius-md); padding:8px 10px; min-height:80px; resize:vertical; }
-  .step-op.confirm{ background:var(--coral-tint); border-radius:var(--radius-md); padding:10px; font-size:var(--t-body); font-weight:800; color:var(--coral-deep); }
+  .step-op.confirm{ background:#FBE4DC; border-radius:var(--radius-md); padding:10px; font-size:var(--t-body); font-weight:800; color:var(--coral-deep); }
   .step-op .row{ display:flex; gap:8px; margin-top:8px; }
   .step-op .row button{ flex:1; min-width:0; min-height:var(--tap-min); font-family:inherit; font-size:var(--t-body); font-weight:800; border-radius:var(--radius-pill); cursor:pointer; padding:0 6px; border:2px solid var(--line); background:#fff; color:var(--ink); }
   .step-op .row .ok{ background:var(--forest); border-color:var(--forest); color:#fff; }
@@ -745,6 +772,7 @@ let attachVennOnlyAText = ''; // テキストエリアの 中身(1行に 1こ)
 let attachVennOnlyBText = '';
 let attachVennBothText = '';
 let editingVennAttachId = null; // つづきから へんしゅうしている ベン図の添付id
+let jl = null; // つくっている クラゲチャート {head, legs:[], editId, confirm(けすか きいている あし)}
 // --- 添付: Webから いんよう ---
 let attachWebText = '';
 let attachWebImage = null;
@@ -1897,7 +1925,7 @@ function recordsSectionHTML(){
     html += sorted.map(e=>{
       const atts = e.attachments || [];
       const first = atts[0];
-      const thumb = first ? (first.type==='graph' ? '📊' : first.type==='venn' ? '🔵' : `<img src="${first.dataUrl}">`) : '📝';
+      const thumb = first ? (first.type==='graph' ? '📊' : first.type==='venn' ? '🔵' : first.type==='jelly' ? JELLY_ICON : `<img src="${first.dataUrl}">`) : '📝';
       const extraBadge = atts.length>1 ? `<div style="position:absolute;bottom:2px;right:2px;background:var(--coral);color:#fff;font-size:var(--text-xs);font-weight:800;border-radius:var(--radius-pill);padding:1px 5px;">+${atts.length-1}</div>` : '';
       return `<div class="entry-card" onclick="openDetail('${e.id}')">
         <div class="entry-thumb">${thumb}${extraBadge}</div>
@@ -1929,6 +1957,8 @@ function renderDetailView(){
       html += `<div class="detail-block"><div class="fi-label"><span>📊</span>グラフ</div>${a.title?`<div class="chart-title">${esc(a.title)}</div>`:''}${buildChartSVG(a.chartType||'bar', a.graphData, a.unit)}</div>`;
     } else if(a.type==='venn'){
       html += `<div class="detail-block"><div class="fi-label"><span>🔵</span>ベン図(${esc(a.labelA)} × ${esc(a.labelB)})</div>${buildVennSVG(a.labelA, a.labelB, a.onlyA, a.onlyB, a.both)}</div>`;
+    } else if(a.type==='jelly'){
+      html += `<div class="detail-block"><div class="fi-label"><span>${JELLY_ICON}</span>クラゲチャート</div>${buildJellyHTML(a.head, a.legs)}</div>`;
     } else if(a.type==='web'){
       html += `<div class="detail-block">
         <div class="fi-label"><span>🌐</span>Webからの いんよう</div>
@@ -1953,7 +1983,7 @@ function renderGalleryView(){
   let html = `<button class="back-btn" onclick="backFromGallery()">← もどる</button>`;
   html += `<div class="section-title">📄 レポート(ぜんぶの きろくを まとめて)</div>`;
   html += `<button class="cta ghost" style="margin-bottom:14px;" onclick="window.print()">🖨️ いんさつする</button>`;
-  const filters = [['all','すべて'],['drawing','✏️ 図あり'],['graph','📊 グラフあり'],['venn','🔵 ベン図あり'],['web','🌐 いんよう あり'],['photo','📷 しゃしん あり']];
+  const filters = [['all','すべて'],['drawing','✏️ 図あり'],['graph','📊 グラフあり'],['venn','🔵 ベン図あり'],['jelly',JELLY_ICON+' クラゲチャートあり'],['web','🌐 いんよう あり'],['photo','📷 しゃしん あり']];
   html += `<div class="tabbar" style="flex-wrap:wrap;margin-bottom:14px;">`;
   html += filters.map(([key,label])=>`<button class="tabbtn ${galleryFilter===key?'active':''}" onclick="setGalleryFilter('${key}')">${label}</button>`).join('');
   html += `</div>`;
@@ -1978,6 +2008,8 @@ function renderGalleryView(){
           block += `<div class="detail-block">${a.title?`<div class="chart-title">${esc(a.title)}</div>`:''}${buildChartSVG(a.chartType||'bar', a.graphData, a.unit)}</div>`;
         } else if(a.type==='venn'){
           block += `<div class="detail-block"><div class="chart-title">${esc(a.labelA)} × ${esc(a.labelB)}</div>${buildVennSVG(a.labelA, a.labelB, a.onlyA, a.onlyB, a.both)}</div>`;
+        } else if(a.type==='jelly'){
+          block += `<div class="detail-block">${buildJellyHTML(a.head, a.legs)}</div>`;
         } else if(a.type==='web'){
           block += `<div class="detail-block">${a.text?`<div class="quote-block">${esc(a.text)}</div>`:''}${a.dataUrl?`<img src="${a.dataUrl}" style="width:100%;border-radius:var(--radius-md);margin-bottom:6px;display:block;">`:''}<div class="cite-line" style="margin-bottom:0;">🔗 ${a.source?esc(a.source):'(しゅってん まだ 書いてないよ)'}</div></div>`;
         } else {
@@ -2054,6 +2086,7 @@ function pickThumbHTML(e){
   if(!a) return '📝';
   if(a.type==='graph') return '📊';
   if(a.type==='venn') return '🔵';
+  if(a.type==='jelly') return JELLY_ICON;
   return a.dataUrl ? `<img src="${a.dataUrl}" alt="">` : '🌐';
 }
 function pickListHTML(){
@@ -2129,6 +2162,7 @@ function showVisualHTML(a){
   if(!a) return '';
   if(a.type==='graph') return `${a.title?`<div class="chart-title">${esc(a.title)}</div>`:''}${buildChartSVG(a.chartType||'bar', a.graphData, a.unit)}`;
   if(a.type==='venn') return buildVennSVG(a.labelA, a.labelB, a.onlyA, a.onlyB, a.both);
+  if(a.type==='jelly') return buildJellyHTML(a.head, a.legs);
   if(a.type==='web') return `${a.text?`<div class="quote-block">${esc(a.text)}</div>`:''}${a.dataUrl?`<img src="${a.dataUrl}" alt="">`:''}<div class="cite-line">🔗 しゅってん: ${a.source?esc(a.source):'(まだ 書いてないよ)'}</div>`;
   return a.dataUrl ? `<img src="${a.dataUrl}" alt="">` : '';
 }
@@ -2363,6 +2397,7 @@ function renderEditView(){
   else if(attachMode==='drawing-choice') html += renderEditAttachDrawingChoice();
   else if(attachMode==='graph') html += renderEditAttachGraph();
   else if(attachMode==='venn') html += renderEditAttachVenn();
+  else if(attachMode==='jelly') html += renderEditAttachJelly();
   else if(attachMode==='web') html += renderEditAttachWeb();
   else html += renderEditAttachPicker();
 
@@ -2420,6 +2455,18 @@ function renderEditAttachPicker(){
           <div style="max-width:260px;width:100%;margin:0 auto;">${buildVennSVG(a.labelA, a.labelB, a.onlyA, a.onlyB, a.both)}</div>
         </div>`;
       }
+      if(a.type==='jelly'){
+        return `<div class="attach-card" style="flex-direction:column;align-items:stretch;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+            <div class="attach-thumb">${JELLY_ICON}</div>
+            <div class="attach-body">
+              <div class="attach-type">${JELLY_ICON} クラゲチャート</div>
+              <div class="attach-actions"><button onclick="editJelly('${a.id}')">✏️ へんしゅう</button><button onclick="removeAttachmentById('${a.id}')">✕ けす</button></div>
+            </div>
+          </div>
+          ${buildJellyHTML(a.head, a.legs)}
+        </div>`;
+      }
       if(a.type==='web'){
         const preview = a.text ? esc(a.text).slice(0,40) + (a.text.length>40?'…':'') : '(ぶんしょう なし)';
         const thumb = a.dataUrl ? `<img src="${a.dataUrl}">` : '🌐';
@@ -2453,9 +2500,10 @@ function renderEditAttachPicker(){
     <button type="button" class="photo-btn" onclick="openDrawing()"><span class="pi">✏️</span>図をかく</button>
     <button type="button" class="photo-btn" onclick="openGraphBuilder()"><span class="pi">📊</span>グラフを作る</button>
     <button type="button" class="photo-btn" onclick="openVennBuilder()"><span class="pi">🔵</span>ベン図で くらべる</button>
+    <button type="button" class="photo-btn" onclick="openJellyBuilder()"><span class="pi">${JELLY_ICON}</span>クラゲチャートで りゆうを 考える</button>
   </div>`;
   } else {
-    html += `<button type="button" class="more-attach-btn" onclick="const v=captureFormText(); showMoreAttach=true; render(); restoreFormText(v);">＋ ほかの ほうほう(Webから いんよう・図・グラフ・ベン図)</button>`;
+    html += `<button type="button" class="more-attach-btn" onclick="const v=captureFormText(); showMoreAttach=true; render(); restoreFormText(v);">＋ ほかの ほうほう(Webから いんよう・図・グラフ・ベン図・クラゲチャート)</button>`;
   }
   return html;
 }
@@ -2547,6 +2595,14 @@ async function saveEntry(id, goNext){
   if(!searched && !learned && !wonderNext){
     formError = 'どれか ひとつは かいてみよう!';
     render();
+    return;
+  }
+  // つくりかけの クラゲチャートが あれば、きえて しまわないように 先に しらせる
+  if(attachMode==='jelly' && jellyDirty()){
+    formError = 'クラゲチャートが とちゅうだよ。「✅ チャートを つける」か「チャートを やめる」を おしてね!';
+    render();
+    restoreEditFormValues(searched, learned, wonderNext);
+    scrollToTop();
     return;
   }
   const missingSource = tempAttachments.find(a=>a.type==='web' && !(a.source && a.source.trim()));
@@ -3168,6 +3224,144 @@ function finishVenn(){
   render();
   restoreFormText(v);
   scrollToTop();
+}
+
+/* ---- クラゲチャート(あたま = 考えたい こと、あし = りゆう。あしは 2〜6本) ---- */
+const JELLY_MAX = 6, JELLY_MIN = 2;
+// クラゲの 絵文字は 新しくて、古い Windows では □ に なるので、小さな 絵を つかう
+const JELLY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:1em;height:1em;max-height:none;vertical-align:-.12em;display:inline-block"><path d="M3 12a9 9 0 0 1 18 0v2H3z" fill="#3E8FB0"/><path d="M6 14c0 3-1.5 4-.5 8M10 14c0 3-1.2 4-.2 8M14 14c0 3 1.2 4 .2 8M18 14c0 3 1.5 4 .5 8" fill="none" stroke="#3E8FB0" stroke-width="1.8" stroke-linecap="round"/><circle cx="9" cy="10" r="1.2" fill="#fff"/><circle cx="15" cy="10" r="1.2" fill="#fff"/></svg>';
+function escJl(t){ return String(t||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function buildJellyHTML(head, legs, building){
+  const list = legs || [];
+  const n = list.length || 1;
+  const cell = (t, cls, ph)=> (t||'').trim() ? `<div class="${cls}">${escJl(t)}` : `<div class="${cls} empty">${building ? ph : ''}`;
+  return `<div class="jelly-box"><div class="jelly ${n>3?'j-many':''}">
+    ${cell(head, 'j-head', 'ここに 考えたい こと')}<span class="j-eyes" aria-hidden="true">●●</span></div>
+    <svg class="j-lines" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">${list.map((_,i)=>{ const x=(i+0.5)/n*100; return `<path d="M50 0 C 50 22, ${x} 18, ${x} 40"/>`; }).join('')}</svg>
+    <div class="j-legs" style="grid-template-columns:repeat(${n}, minmax(0,1fr))">${list.map(t=>cell(t, 'j-leg', 'りゆう')+'</div>').join('')}</div>
+  </div></div>`;
+}
+// じぶんの きろくから えらべる ことば(新しい きろくから。いま 書いている ことも 入れる)
+function jellyPicks(){
+  const now = captureFormText();
+  const sorted = [...entries].sort((a,b)=>b.date.localeCompare(a.date));
+  const uniq = arr => [...new Set(arr.map(t=>t.trim()).filter(Boolean))];
+  return {
+    heads: uniq([now.w, ...sorted.map(e=>e.wonderNext||'')].filter(Boolean).map(extractQuestion)).slice(0,4),
+    legs: uniq([now.l, ...sorted.map(e=>e.learned||'')].flatMap(t=>t.split(/[。\n]/))).slice(0,8),
+  };
+}
+let jlPicks = {heads:[], legs:[]}; // 画面に 出している ことば(ボタンは 番ごうで えらぶ)
+function renderEditAttachJelly(){
+  jlPicks = jellyPicks();
+  let html = `<div class="field-card">
+    <div class="field-label"><span class="fi">${JELLY_ICON}</span>${jl.editId?'クラゲチャートを へんしゅう':'クラゲチャートで りゆうを 考える'}</div>
+    <div id="jl-preview">${buildJellyHTML(jl.head, jl.legs, true)}</div>
+    <div class="jl-sub">① あたま：考えたい こと(なぜ？)</div>
+    <div class="jl-field"><input type="text" class="head" id="jl-head" aria-label="あたま" value="${escJl(jl.head)}" placeholder="れい：なぜ ○○ なの？" oninput="updateJelly()"></div>`;
+  if(jlPicks.heads.length) html += `<div class="jl-chips sky">${jlPicks.heads.map((t,i)=>`<button type="button" onclick="pickJellyHead(${i})">＋ ${escJl(t)}</button>`).join('')}</div>
+    <div class="hint">⬆ じぶんの「ふしぎに思ったこと」から えらべるよ</div>`;
+  html += `<div class="jl-sub">② あし：りゆう</div>`;
+  jl.legs.forEach((t,i)=>{
+    html += `<div class="jl-field"><span class="jl-num">${i+1}</span><input type="text" id="jl-leg-${i}" aria-label="りゆう ${i+1}" value="${escJl(t)}" placeholder="みじかい ことばで" oninput="updateJelly()">
+      <button type="button" class="jl-x" onclick="askRemoveJellyLeg(${i})" aria-label="りゆう ${i+1} を けす" ${jl.legs.length<=JELLY_MIN?'disabled':''}>✕</button></div>`;
+    if(jl.confirm===i) html += `<div class="jl-confirm">ほんとうに けす？ <button type="button" class="yes" onclick="removeJellyLeg(${i})">けす</button><button type="button" onclick="cancelRemoveJellyLeg()">やめる</button></div>`;
+  });
+  html += `<button type="button" class="jl-add" onclick="addJellyLeg()" ${jl.legs.length>=JELLY_MAX?'disabled':''}>${jl.legs.length>=JELLY_MAX?'あしは 6本までだよ':'＋ あしを ふやす'}</button>`;
+  if(jlPicks.legs.length) html += `<div class="jl-chips">${jlPicks.legs.map((t,i)=>`<button type="button" onclick="pickJellyLeg(${i})">＋ ${escJl(t)}</button>`).join('')}</div>
+    <div class="hint">⬆ じぶんの「わかったこと」から えらべるよ</div>`;
+  html += `<div class="hint">🎤 キーボードの マイクボタンでも 話して 書けるよ</div></div>
+    <div class="btn-row" style="margin-bottom:16px;"><button class="cta secondary" onclick="cancelJelly()">チャートを やめる</button><button class="cta" onclick="finishJelly()">✅ チャートを つける</button></div>`;
+  return html;
+}
+// 画面の 文字を のこした まま 作りなおす
+function redrawJelly(){ const v = captureFormText(); render(); restoreFormText(v); }
+function readJelly(){
+  const h = document.getElementById('jl-head'); if(h) jl.head = h.value;
+  jl.legs = jl.legs.map((t,i)=>document.getElementById('jl-leg-'+i)?.value ?? t);
+}
+// 文字の 入力が とぎれないように、クラゲの 絵だけ 作りなおす
+function updateJelly(){
+  readJelly();
+  formError = '';
+  const p = document.getElementById('jl-preview');
+  if(p) p.innerHTML = buildJellyHTML(jl.head, jl.legs, true);
+}
+function startJelly(state){
+  jl = {...state, confirm:null};
+  jl.start = JSON.stringify([jl.head, jl.legs]);
+  attachMode = 'jelly';
+  formError = '';
+  redrawJelly();
+  scrollToTop();
+}
+function jellyDirty(){
+  if(!jl) return false;
+  readJelly();
+  return JSON.stringify([jl.head, jl.legs]) !== jl.start && !!(jl.editId || jl.head.trim() || jl.legs.some(t=>t.trim()));
+}
+function openJellyBuilder(){ startJelly({head:'', legs:['','',''], editId:null}); }
+function editJelly(attId){
+  const a = tempAttachments.find(x=>x.id===attId);
+  if(!a) return;
+  const legs = [...(a.legs||[])];
+  while(legs.length<JELLY_MIN) legs.push('');
+  startJelly({head:a.head||'', legs, editId:attId});
+}
+function closeJelly(){ jl = null; attachMode = 'picker'; formError = ''; redrawJelly(); scrollToTop(); }
+function cancelJelly(){ closeJelly(); }
+function pickJellyHead(i){
+  readJelly();
+  // じぶんで 書いた 文は、タップで きえないように する
+  if(jl.head.trim() && !jlPicks.heads.includes(jl.head.trim())){ showToast('じぶんで 書いた 文を けしてから えらんでね'); return; }
+  jl.head = jlPicks.heads[i]; formError = '';
+  redrawJelly();
+}
+function pickJellyLeg(i){
+  readJelly();
+  const text = jlPicks.legs[i];
+  if(jl.legs.some(t=>t.trim()===text)){ showToast('もう 入って いるよ'); return; }
+  let k = jl.legs.findIndex(t=>!t.trim());
+  if(k<0){
+    if(jl.legs.length>=JELLY_MAX){ showToast('あしは 6本までだよ'); return; }
+    jl.legs.push(''); k = jl.legs.length-1;
+  }
+  jl.legs[k] = text; formError = '';
+  redrawJelly();
+}
+function addJellyLeg(){
+  readJelly();
+  if(jl.legs.length>=JELLY_MAX) return;
+  jl.legs.push(''); jl.confirm = null;
+  redrawJelly();
+  document.getElementById('jl-leg-'+(jl.legs.length-1))?.focus();
+}
+function askRemoveJellyLeg(i){
+  readJelly();
+  if(!jl.legs[i].trim()){ removeJellyLeg(i); return; } // からっぽの あしは すぐ けす
+  jl.confirm = i; redrawJelly();
+}
+function cancelRemoveJellyLeg(){ readJelly(); jl.confirm = null; redrawJelly(); }
+function removeJellyLeg(i){
+  readJelly();
+  if(jl.legs.length<=JELLY_MIN) return;
+  jl.legs.splice(i,1); jl.confirm = null;
+  redrawJelly();
+}
+function finishJelly(){
+  readJelly();
+  const head = jl.head.trim();
+  const legs = jl.legs.map(t=>t.trim()).filter(Boolean);
+  if(!head || legs.length<JELLY_MIN){
+    formError = !head ? 'あたまに、考えたい ことを 書いてね!' : 'りゆうを 2つ いじょう 書いてみよう!';
+    redrawJelly(); scrollToTop();
+    return;
+  }
+  const a = jl.editId && tempAttachments.find(x=>x.id===jl.editId);
+  // もとの きろくを 直せつ かえない(「やめる」で もどれるように、新しい ものと 入れかえる)
+  if(a) tempAttachments = tempAttachments.map(x=>x===a ? {...a, head, legs} : x);
+  else tempAttachments.push({ id:'att'+Date.now()+Math.random().toString(36).slice(2,5), type:'jelly', head, legs });
+  closeJelly();
 }
 
 /* ------------------------------------------------------------

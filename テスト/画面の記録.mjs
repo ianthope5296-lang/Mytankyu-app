@@ -37,6 +37,7 @@ await ev('16_jump',`jumpFromTask('${l2.p}','${l2.t}')`);
 await ev('17_more',"(document.querySelector('.more-attach-btn')||{click(){}}).click()");
 await ev('18_graph',"openGraphBuilder()"); await ev('19_graph_x',"cancelGraph()");
 await ev('20_venn',"openVennBuilder()"); await ev('21_venn_x',"cancelVenn()");
+await ev('21a_jelly',"openJellyBuilder()"); await ev('21b_jelly_x',"cancelJelly()");
 await ev('22_web',"openWebCite()"); await ev('23_web_x',"cancelWebCite()");
 await ev('24_draw',"openDrawing()"); await ev('25_draw_x',"cancelDrawing()");
 await ev('26_save',"document.getElementById('f-learned').value='わかった'; saveEntry('')");
