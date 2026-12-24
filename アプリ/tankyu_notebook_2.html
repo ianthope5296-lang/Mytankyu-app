@@ -2074,8 +2074,10 @@ function pickListHTML(){
 }
 function buildDraft(){
   const sorted = entries.filter(e=>e.showUse!==false).sort((a,b)=>a.date.localeCompare(b.date)); // きっかけ・いまの ぎもんは 日づけの じゅんで
-  const firstQ = sorted.length ? extractQuestion(sorted[0].wonderNext) : '';
-  const lastQ = sorted.length ? extractQuestion(sorted[sorted.length-1].wonderNext) : '';
+  // ぎもんを 書いた きろくだけから、いちばん 古い ぎもんと 新しい ぎもんを えらぶ(1つも なければ ぎもんの 文は 入れない)
+  const questions = sorted.filter(e=>e.wonderNext).map(e=>extractQuestion(e.wonderNext)).filter(Boolean);
+  const firstQ = questions[0] || '';
+  const lastQ = questions[questions.length-1] || '';
   const learnedLines = showList().filter(e=>e.showUse!==false && e.learned).map(e=>'・'+e.learned).join('\n');
   const intro = firstQ
     ? `わたしは、「${theme}」について たんきゅうしました。きっかけは、「${firstQ}」と ぎもんに 思ったからです。`
